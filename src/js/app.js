@@ -2,9 +2,27 @@
   const cards = Array.isArray(window.CARDS) ? window.CARDS : [];
   const stats = { rating: 50, treasury: 50, security: 50, people: 50 };
 
+  const DEPUTY_FILES = [
+    "q1.jpg",
+    "q2.jpg",
+    "q3.jpg",
+    "q4.jpg",
+    "q5.jpg",
+    "q6.jpg",
+    "q7.jpg"
+  ];
+
+  const STAT_LABELS = {
+    rating: "Рейтинг",
+    treasury: "Казна",
+    security: "Безопасность",
+    people: "Народ"
+  };
+
   let day = 1;
   let index = 0;
   let gameOver = false;
+  let lastDeputyFile = "";
 
   let startX = 0;
   let currentX = 0;
@@ -30,6 +48,62 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  function applyStatLabels() {
+    for (const key of ["rating", "treasury", "security", "people"]) {
+      const bar = el[key];
+      const label = STAT_LABELS[key];
+      if (!bar) continue;
+
+      const wrap = bar.closest(".stat, .stat-item, .meter, .hud-item") || bar.parentElement;
+      if (!wrap) continue;
+
+      const titleEl = wrap.querySelector(".stat-label, .stat-name, .label, .title, span, p, small");
+      if (titleEl && !titleEl.contains(bar)) {
+        titleEl.textContent = label;
+        continue;
+      }
+
+      for (const node of wrap.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+          node.textContent = label;
+          break;
+        }
+      }
+    }
+  }
+
+  function pickDeputyFile() {
+    const pool = DEPUTY_FILES.filter((f) => f !== lastDeputyFile);
+    const list = pool.length ? pool : DEPUTY_FILES;
+    const picked = list[Math.floor(Math.random() * list.length)];
+    lastDeputyFile = picked;
+    return picked;
+  }
+
+  function setRandomDeputyImage() {
+    if (!el.image) return;
+    const file = pickDeputyFile();
+    const candidates = [
+      `deputies/${file}`,
+      `./deputies/${file}`,
+      `../deputies/${file}`
+    ];
+    let attempt = 0;
+
+    el.image.onerror = () => {
+      attempt += 1;
+      if (attempt < candidates.length) {
+        el.image.src = candidates[attempt];
+      } else {
+        el.image.onerror = null;
+        el.image.style.display = "none";
+      }
+    };
+
+    el.image.style.display = "";
+    el.image.src = candidates[0];
+  }
+
   function renderStats() {
     for (const key of ["rating", "treasury", "security", "people"]) {
       const val = stats[key];
@@ -43,6 +117,7 @@
         bar.style.background = "#22c55e";
       }
     }
+    applyStatLabels();
     el.day.textContent = `День ${day}`;
   }
 
@@ -54,7 +129,7 @@
     }
 
     const card = cards[index % cards.length];
-    el.image.src = card.image || "assets/images/placeholder.svg";
+    setRandomDeputyImage();
     el.role.textContent = card.role;
     el.text.textContent = card.text;
     el.badgeLeft.textContent = card.left.label;
