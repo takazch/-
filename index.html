@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Республика Абсурд</title>
+  <link rel="stylesheet" href="src/css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud">
+      <div class="stat" title="Рейтинг"><span>Р</span><div class="bar"><i id="stat-rating"></i></div></div>
+      <div class="stat" title="Казна"><span>$</span><div class="bar"><i id="stat-treasury"></i></div></div>
+      <div class="stat" title="Силовики"><span>Щ</span><div class="bar"><i id="stat-security"></i></div></div>
+      <div class="stat" title="Народ"><span>Н</span><div class="bar"><i id="stat-people"></i></div></div>
+    </header>
+
+    <div class="meta">
+      <span id="day-counter">День 1</span>
+      <span id="disclaimer-badge">САТИРА / ВЫМЫСЕЛ</span>
+    </div>
+
+    <main class="stage">
+      <div id="card" class="card">
+        <div class="badge badge-left" id="badge-left">НЕТ</div>
+        <div class="badge badge-right" id="badge-right">ДА</div>
+        <div class="portrait-wrap">
+          <img id="card-image" src="assets/images/placeholder.svg" alt="Персонаж" />
+        </div>
+        <div class="card-body">
+          <div id="card-role" class="role">Советник</div>
+          <p id="card-text" class="text">Загрузка...</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <button id="btn-left" class="choice-btn" type="button">← Лево</button>
+      <button id="btn-right" class="choice-btn" type="button">Право →</button>
+    </footer>
+  </div>
+
+  <script src="src/data/cards.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>
