@@ -156,80 +156,84 @@
       const s = document.createElement("style");
       s.id = "nf-hud-styles";
       s.textContent = `
+        html, body {
+          overflow-x: hidden !important;
+          max-width: 100vw !important;
+        }
         #nf-loot-inline {
-          width: 100%;
-          box-sizing: border-box;
-          margin: 6px 0 10px;
-          padding: 8px 12px;
-          border-radius: 14px;
-          background: rgba(15,23,42,0.92);
-          border: 1px solid #334155;
-          color: #f8fafc;
-          font-family: system-ui,-apple-system,sans-serif;
-          flex-shrink: 0;
+          display: block !important;
+          position: static !important;
+          left: auto !important;
+          right: auto !important;
+          transform: none !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          margin: 8px 0 10px !important;
+          padding: 9px 12px !important;
+          border-radius: 14px !important;
+          background: rgba(15,23,42,0.92) !important;
+          border: 1px solid #334155 !important;
+          color: #f8fafc !important;
+          font-family: system-ui,-apple-system,sans-serif !important;
         }
         #nf-loot-head {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 8px;
-          font-size: 12px;
-          line-height: 1.2;
-          margin-bottom: 5px;
-          white-space: nowrap;
+          display: flex !important;
+          justify-content: space-between !important;
+          align-items: center !important;
+          gap: 8px !important;
+          font-size: 12px !important;
+          line-height: 1.2 !important;
+          margin-bottom: 6px !important;
+          white-space: nowrap !important;
         }
         #card {
-          flex: 0 0 auto;
-          max-width: 100%;
-          box-sizing: border-box;
+          position: relative !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+          box-sizing: border-box !important;
           will-change: transform, opacity;
         }
-        #nf-actions-wrap {
-          width: 100%;
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: 10px;
-          flex-shrink: 0;
+        #nf-actions-row {
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 10px !important;
+          margin-top: 8px !important;
         }
-        #nf-actions-top, #nf-actions-row {
-          width: 100%;
-          box-sizing: border-box;
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px;
-        }
-        #nf-actions-top #btn-left,
-        #nf-actions-top #btn-right,
-        .nf-act-btn {
-          width: 100%;
-          margin: 0;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          min-height: 46px;
-          padding: 10px 12px;
-          border-radius: 14px;
-          font-weight: 700;
-          font-size: 13px;
-          line-height: 1.15;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          cursor: pointer;
-          box-sizing: border-box;
+        #btn-left, #btn-right, .nf-act-btn {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          gap: 6px !important;
+          min-height: 46px !important;
+          padding: 10px 12px !important;
+          border-radius: 14px !important;
+          font-weight: 700 !important;
+          font-size: 13px !important;
+          line-height: 1.15 !important;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          cursor: pointer !important;
+          box-sizing: border-box !important;
         }
         .nf-act-down {
-          border: 1px solid #eab308;
-          background: #422006;
-          color: #fef08a;
+          border: 1px solid #eab308 !important;
+          background: #422006 !important;
+          color: #fef08a !important;
         }
         .nf-act-up {
-          border: 1px solid #f97316;
-          background: #431407;
-          color: #fed7aa;
+          border: 1px solid #f97316 !important;
+          background: #431407 !important;
+          color: #fed7aa !important;
         }
         .nf-vbadge {
           position: absolute;
@@ -270,7 +274,6 @@
     }
 
     if (el.card && !badgeDownEl) {
-      el.card.style.position = el.card.style.position || "relative";
       badgeDownEl = document.createElement("div");
       badgeDownEl.id = "nf-badge-down";
       badgeDownEl.className = "nf-vbadge";
@@ -287,13 +290,11 @@
 
     if (el.btnLeft && el.btnRight && !actionsRowEl) {
       const parent = el.btnRight.parentElement;
-      const wrap = document.createElement("div");
-      wrap.id = "nf-actions-wrap";
-
-      const topGrid = document.createElement("div");
-      topGrid.id = "nf-actions-top";
-      topGrid.appendChild(el.btnLeft);
-      topGrid.appendChild(el.btnRight);
+      if (parent) {
+        parent.style.display = "grid";
+        parent.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        parent.style.gap = "10px";
+      }
 
       const row = document.createElement("div");
       row.id = "nf-actions-row";
@@ -312,10 +313,7 @@
 
       row.appendChild(btnDownEl);
       row.appendChild(btnUpEl);
-
-      wrap.appendChild(topGrid);
-      wrap.appendChild(row);
-      parent.appendChild(wrap);
+      if (parent) parent.insertAdjacentElement("afterend", row);
       actionsRowEl = row;
     }
   }
@@ -388,7 +386,7 @@
     if (actionsRowEl) actionsRowEl.style.display = "";
 
     el.card.style.transition = "none";
-    el.card.style.transform = "translate(0px, 0px) rotate(0deg) scale(1)";
+    el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
     el.card.style.opacity = "1";
     requestAnimationFrame(() => {
       el.card.style.transition = "";
@@ -503,7 +501,7 @@
 
   function updateDrag(dx, dy) {
     const rot = dx * 0.05;
-    el.card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    el.card.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg)`;
 
     const horiz = Math.abs(dx) >= Math.abs(dy);
     const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 105, 0, 1);
@@ -539,23 +537,23 @@
 
     const horiz = Math.abs(currentX) >= Math.abs(currentY);
     if (horiz && currentX < -95) {
-      el.card.style.transform = "translate(-420px, 0px) rotate(-20deg)";
+      el.card.style.transform = "translate3d(-420px, 0px, 0px) rotate(-20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("left"), 150);
     } else if (horiz && currentX > 95) {
-      el.card.style.transform = "translate(420px, 0px) rotate(20deg)";
+      el.card.style.transform = "translate3d(420px, 0px, 0px) rotate(20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("right"), 150);
     } else if (!horiz && currentY > 95) {
-      el.card.style.transform = "translate(0px, 280px) scale(0.95)";
+      el.card.style.transform = "translate3d(0px, 280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("down"), 150);
     } else if (!horiz && currentY < -95) {
-      el.card.style.transform = "translate(0px, -280px) scale(0.95)";
+      el.card.style.transform = "translate3d(0px, -280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("up"), 150);
     } else {
-      el.card.style.transform = "";
+      el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
       el.badgeLeft.style.opacity = "0";
       el.badgeRight.style.opacity = "0";
       if (badgeDownEl) badgeDownEl.style.opacity = "0";
@@ -770,3 +768,4 @@
   renderCard();
   buildMenus();
 })();
+
