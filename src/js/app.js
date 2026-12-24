@@ -1,5 +1,11 @@
 (() => {
-  const cards = Array.isArray(window.CARDS) ? window.CARDS : [];
+  const CUSTOM_CARDS_KEY = "nf_custom_cards_v1";
+  const SETTINGS_PASSWORD = "1488";
+
+  const baseCards = Array.isArray(window.CARDS) ? window.CARDS : [];
+  let customCards = loadCustomCards();
+  let cards = [...baseCards, ...customCards];
+
   const stats = { rating: 50, treasury: 50, security: 50, people: 50 };
 
   const DEPUTY_FILES = [
@@ -23,6 +29,7 @@
   let index = 0;
   let gameOver = false;
   let lastDeputyFile = "";
+  let settingsUnlocked = false;
 
   let startX = 0;
   let currentX = 0;
@@ -43,6 +50,25 @@
     btnLeft: document.getElementById("btn-left"),
     btnRight: document.getElementById("btn-right")
   };
+
+  function loadCustomCards() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CARDS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCustomCards() {
+    try {
+      localStorage.setItem(CUSTOM_CARDS_KEY, JSON.stringify(customCards));
+    } catch {
+      // ignore storage errors
+    }
+    cards = [...baseCards, ...customCards];
+  }
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -108,6 +134,7 @@
     for (const key of ["rating", "treasury", "security", "people"]) {
       const val = stats[key];
       const bar = el[key];
+      if (!bar) continue;
       bar.style.width = `${val}%`;
       if (val <= 20 || val >= 85) {
         bar.style.background = "#ef4444";
@@ -118,7 +145,7 @@
       }
     }
     applyStatLabels();
-    el.day.textContent = `День ${day}`;
+    if (el.day) el.day.textContent = `День ${day}`;
   }
 
   function renderCard() {
@@ -168,6 +195,8 @@
     gameOver = false;
     el.btnLeft.style.display = "";
     el.btnRight.style.display = "";
+    el.btnLeft.onclick = () => choose("left");
+    el.btnRight.onclick = () => choose("right");
     renderStats();
     renderCard();
   }
@@ -179,9 +208,9 @@
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
     el.btnLeft.textContent = "Ещё раз";
-    el.btnRight.textContent = "Ещё раз";
+    el.btnRight.textContent = "В меню";
     el.btnLeft.onclick = restartGame;
-    el.btnRight.onclick = restartGame;
+    el.btnRight.onclick = () => openMainMenu();
   }
 
   function choose(dir) {
@@ -261,9 +290,377 @@
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
 
-  el.btnLeft.addEventListener("click", () => choose("left"));
-  el.btnRight.addEventListener("click", () => choose("right"));
+  el.btnLeft.onclick = () => choose("left");
+  el.btnRight.onclick = () => choose("right");
+
+  // --- Главное меню и настройки ---
+  function injectMenuStyles() {
+    if (document.getElementById("nf-menu-styles")) return;
+    const style = document.createElement("style");
+    style.id = "nf-menu-styles";
+    style.textContent = `
+      .nf-overlay {
+        position: fixed;
+        inset: 0;
+        background: #0f172a;
+        color: #f8fafc;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .nf-overlay.hidden { display: none; }
+      .nf-menu-title {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 8px;
+        text-align: center;
+        letter-spacing: 0.5px;
+      }
+      .nf-menu-sub {
+        font-size: 13px;
+        color: #94a3b8;
+        margin-bottom: 28px;
+        text-align: center;
+      }
+      .nf-menu-btns {
+        width: 100%;
+        max-width: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .nf-btn {
+        width: 100%;
+        padding: 14px 18px;
+        border-radius: 14px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .nf-btn-primary {
+        background: #22c55e;
+        border-color: #22c55e;
+        color: #052e16;
+      }
+      .nf-btn-danger {
+        background: #ef4444;
+        border-color: #ef4444;
+        color: #fff;
+        padding: 6px 10px;
+        font-size: 12px;
+        border-radius: 8px;
+        width: auto;
+      }
+      .nf-settings-panel {
+        width: 100%;
+        max-width: 420px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 18px;
+        padding: 18px;
+        box-sizing: border-box;
+      }
+      .nf-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .nf-field label {
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .nf-input, .nf-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 14px;
+      }
+      .nf-textarea {
+        min-height: 68px;
+        resize: vertical;
+      }
+      .nf-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .nf-error {
+        color: #f87171;
+        font-size: 13px;
+        margin: 6px 0 10px;
+        min-height: 18px;
+      }
+      .nf-ok {
+        color: #4ade80;
+        font-size: 13px;
+        margin: 6px 0 10px;
+        min-height: 18px;
+      }
+      .nf-custom-item {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 8px;
+        font-size: 13px;
+      }
+      .nf-custom-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-weight: 700;
+        color: #facc15;
+      }
+      .nf-section-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #e2e8f0;
+        margin: 12px 0 6px;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let menuOverlay;
+  let settingsOverlay;
+
+  function buildMenus() {
+    injectMenuStyles();
+
+    menuOverlay = document.createElement("div");
+    menuOverlay.className = "nf-overlay";
+    menuOverlay.innerHTML = `
+      <div class="nf-menu-title">Некая Федерация</div>
+      <div class="nf-menu-sub">Карточек в колоде: <span id="nf-cards-count">${cards.length}</span></div>
+      <div class="nf-menu-btns">
+        <button class="nf-btn nf-btn-primary" id="nf-btn-play">Играть</button>
+        <button class="nf-btn" id="nf-btn-settings">Настройки</button>
+      </div>
+    `;
+    document.body.appendChild(menuOverlay);
+
+    settingsOverlay = document.createElement("div");
+    settingsOverlay.className = "nf-overlay hidden";
+    settingsOverlay.innerHTML = `
+      <div class="nf-settings-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:18px;">Настройки</strong>
+          <button class="nf-btn" id="nf-btn-close-settings" style="width:auto;padding:6px 12px;font-size:13px;">Назад</button>
+        </div>
+
+        <div id="nf-password-gate">
+          <div class="nf-field">
+            <label>Введите пароль для добавления вопросов</label>
+            <input type="password" class="nf-input" id="nf-password-input" placeholder="Пароль" />
+          </div>
+          <div class="nf-error" id="nf-password-error"></div>
+          <button class="nf-btn nf-btn-primary" id="nf-btn-unlock">Войти</button>
+        </div>
+
+        <div id="nf-editor-section" style="display:none;">
+          <div class="nf-section-title">Новый вопрос</div>
+          <div class="nf-field">
+            <label>Должность / роль</label>
+            <input type="text" class="nf-input" id="nf-role" placeholder="Например: Министр мемов" />
+          </div>
+          <div class="nf-field">
+            <label>Текст вопроса</label>
+            <textarea class="nf-textarea" id="nf-text" placeholder="Что предлагает депутат?"></textarea>
+          </div>
+
+          <div class="nf-section-title">Левая кнопка (←)</div>
+          <div class="nf-field">
+            <input type="text" class="nf-input" id="nf-left-label" placeholder="Подпись (например: НЕТ)" />
+          </div>
+          <div class="nf-grid-4">
+            <div class="nf-field"><label>Рейтинг</label><input type="number" class="nf-input" id="nf-l-rating" value="0" /></div>
+            <div class="nf-field"><label>Казна</label><input type="number" class="nf-input" id="nf-l-treasury" value="0" /></div>
+            <div class="nf-field"><label>Безопасность</label><input type="number" class="nf-input" id="nf-l-security" value="0" /></div>
+            <div class="nf-field"><label>Народ</label><input type="number" class="nf-input" id="nf-l-people" value="0" /></div>
+          </div>
+
+          <div class="nf-section-title">Правая кнопка (→)</div>
+          <div class="nf-field">
+            <input type="text" class="nf-input" id="nf-right-label" placeholder="Подпись (например: ДА)" />
+          </div>
+          <div class="nf-grid-4">
+            <div class="nf-field"><label>Рейтинг</label><input type="number" class="nf-input" id="nf-r-rating" value="0" /></div>
+            <div class="nf-field"><label>Казна</label><input type="number" class="nf-input" id="nf-r-treasury" value="0" /></div>
+            <div class="nf-field"><label>Безопасность</label><input type="number" class="nf-input" id="nf-r-security" value="0" /></div>
+            <div class="nf-field"><label>Народ</label><input type="number" class="nf-input" id="nf-r-people" value="0" /></div>
+          </div>
+
+          <div class="nf-ok" id="nf-editor-msg"></div>
+          <button class="nf-btn nf-btn-primary" id="nf-btn-add-card">Добавить вопрос</button>
+
+          <div class="nf-section-title" style="margin-top:16px;">Добавленные вопросы (<span id="nf-custom-count">${customCards.length}</span>)</div>
+          <div id="nf-custom-list"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(settingsOverlay);
+
+    document.getElementById("nf-btn-play").onclick = () => {
+      menuOverlay.classList.add("hidden");
+      restartGame();
+    };
+
+    document.getElementById("nf-btn-settings").onclick = () => {
+      menuOverlay.classList.add("hidden");
+      settingsOverlay.classList.remove("hidden");
+      renderSettingsView();
+    };
+
+    document.getElementById("nf-btn-close-settings").onclick = () => {
+      settingsOverlay.classList.add("hidden");
+      openMainMenu();
+    };
+
+    document.getElementById("nf-btn-unlock").onclick = () => {
+      const input = document.getElementById("nf-password-input");
+      const err = document.getElementById("nf-password-error");
+      if (input.value.trim() === SETTINGS_PASSWORD) {
+        settingsUnlocked = true;
+        err.textContent = "";
+        input.value = "";
+        renderSettingsView();
+      } else {
+        err.textContent = "Неверный пароль";
+      }
+    };
+
+    document.getElementById("nf-btn-add-card").onclick = addCustomCardFromForm;
+  }
+
+  function openMainMenu() {
+    const countEl = document.getElementById("nf-cards-count");
+    if (countEl) countEl.textContent = String(cards.length);
+    menuOverlay.classList.remove("hidden");
+  }
+
+  function renderSettingsView() {
+    const gate = document.getElementById("nf-password-gate");
+    const editor = document.getElementById("nf-editor-section");
+    gate.style.display = settingsUnlocked ? "none" : "block";
+    editor.style.display = settingsUnlocked ? "block" : "none";
+    if (settingsUnlocked) renderCustomList();
+  }
+
+  function addCustomCardFromForm() {
+    const role = document.getElementById("nf-role").value.trim() || "Неизвестный депутат";
+    const text = document.getElementById("nf-text").value.trim();
+    const leftLabel = document.getElementById("nf-left-label").value.trim() || "НЕТ";
+    const rightLabel = document.getElementById("nf-right-label").value.trim() || "ДА";
+    const msg = document.getElementById("nf-editor-msg");
+
+    if (!text) {
+      msg.style.color = "#f87171";
+      msg.textContent = "Напиши текст вопроса";
+      return;
+    }
+
+    const newCard = {
+      id: Date.now(),
+      role,
+      image: "assets/images/placeholder.svg",
+      text,
+      left: {
+        label: leftLabel,
+        effects: {
+          rating: Number(document.getElementById("nf-l-rating").value) || 0,
+          treasury: Number(document.getElementById("nf-l-treasury").value) || 0,
+          security: Number(document.getElementById("nf-l-security").value) || 0,
+          people: Number(document.getElementById("nf-l-people").value) || 0
+        }
+      },
+      right: {
+        label: rightLabel,
+        effects: {
+          rating: Number(document.getElementById("nf-r-rating").value) || 0,
+          treasury: Number(document.getElementById("nf-r-treasury").value) || 0,
+          security: Number(document.getElementById("nf-r-security").value) || 0,
+          people: Number(document.getElementById("nf-r-people").value) || 0
+        }
+      }
+    };
+
+    customCards.push(newCard);
+    saveCustomCards();
+
+    document.getElementById("nf-role").value = "";
+    document.getElementById("nf-text").value = "";
+    document.getElementById("nf-left-label").value = "";
+    document.getElementById("nf-right-label").value = "";
+    for (const id of [
+      "nf-l-rating", "nf-l-treasury", "nf-l-security", "nf-l-people",
+      "nf-r-rating", "nf-r-treasury", "nf-r-security", "nf-r-people"
+    ]) {
+      document.getElementById(id).value = "0";
+    }
+
+    msg.style.color = "#4ade80";
+    msg.textContent = "Вопрос добавлен в колоду!";
+    renderCustomList();
+  }
+
+  function renderCustomList() {
+    const listEl = document.getElementById("nf-custom-list");
+    const countEl = document.getElementById("nf-custom-count");
+    countEl.textContent = String(customCards.length);
+    listEl.innerHTML = "";
+
+    if (!customCards.length) {
+      listEl.innerHTML = `<div style="color:#94a3b8;font-size:13px;">Пока нет кастомных вопросов.</div>`;
+      return;
+    }
+
+    customCards.forEach((c, idx) => {
+      const item = document.createElement("div");
+      item.className = "nf-custom-item";
+
+      const head = document.createElement("div");
+      head.className = "nf-custom-head";
+      const roleSpan = document.createElement("span");
+      roleSpan.textContent = c.role;
+      const delBtn = document.createElement("button");
+      delBtn.className = "nf-btn nf-btn-danger";
+      delBtn.textContent = "Удалить";
+      delBtn.onclick = () => {
+        customCards.splice(idx, 1);
+        saveCustomCards();
+        renderCustomList();
+      };
+      head.appendChild(roleSpan);
+      head.appendChild(delBtn);
+
+      const body = document.createElement("div");
+      body.textContent = c.text;
+
+      item.appendChild(head);
+      item.appendChild(body);
+      listEl.appendChild(item);
+    });
+  }
 
   renderStats();
   renderCard();
+  buildMenus();
 })();
