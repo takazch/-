@@ -208,5 +208,145 @@ window.CARDS = [
       label: "ЛЕПИМ НА ЭКРАН",
       effects: { rating: 10, treasury: -5, security: 0, people: -10 }
     }
+  },
+  {
+    id: 16,
+    role: "Глава Роскосмоса",
+    image: "assets/images/placeholder.svg",
+    text: "Ракета опять упала в океан. Объявим, что это была секретная подводная лодка для поиска Атлантиды?",
+    left: {
+      label: "ПРИЗНАТЬ ФЕЙЛ",
+      effects: { rating: -15, treasury: -10, security: 0, people: 5 }
+    },
+    right: {
+      label: "МЫ ТАК И ЗАДУМАЛИ",
+      effects: { rating: 10, treasury: -5, security: 0, people: -10 }
+    }
+  },
+  {
+    id: 17,
+    role: "Министр цифрового развития",
+    image: "assets/images/placeholder.svg",
+    text: "Хакеры слили базу данных всех граждан в даркнет. Скажем, что это новая открытая социальная сеть без регистрации?",
+    left: {
+      label: "ЧИНИТЬ ДЫРЫ",
+      effects: { rating: 0, treasury: -20, security: 15, people: 5 }
+    },
+    right: {
+      label: "ЭТО ИННОВАЦИЯ",
+      effects: { rating: -5, treasury: 0, security: -20, people: -15 }
+    }
+  },
+  {
+    id: 18,
+    role: "Главный по ЖКХ",
+    image: "assets/images/placeholder.svg",
+    text: "Летом снова отключили горячую воду на месяц. Назовём это «общенациональным марафоном закаливания»?",
+    left: {
+      label: "ВЕРНУТЬ ВОДУ",
+      effects: { rating: 0, treasury: -20, security: 0, people: 15 }
+    },
+    right: {
+      label: "ЗАКАЛЯЕМСЯ, БЛЯДЬ",
+      effects: { rating: -5, treasury: 10, security: 0, people: -20 }
+    }
+  },
+  {
+    id: 19,
+    role: "Министр экономики",
+    image: "assets/images/placeholder.svg",
+    text: "Цены на яйца улетели в стратосферу. Запретим продавать их поштучно и введём талоны на омлет?",
+    left: {
+      label: "СУБСИДИРОВАТЬ ФЕРМЕРОВ",
+      effects: { rating: 0, treasury: -25, security: 0, people: 15 }
+    },
+    right: {
+      label: "ЕШЬТЕ МАКАРОНЫ",
+      effects: { rating: -15, treasury: 10, security: 0, people: -20 }
+    }
+  },
+  {
+    id: 20,
+    role: "Глава ЦИК",
+    image: "assets/images/placeholder.svg",
+    text: "На выборах проголосовало 146% населения. Поздравить страну с высокой явкой или тихо поменять калькулятор?",
+    left: {
+      label: "ПЕРЕСЧИТАТЬ",
+      effects: { rating: -20, treasury: 0, security: -10, people: 15 }
+    },
+    right: {
+      label: "РЕКОРД, НАХУЙ!",
+      effects: { rating: 25, treasury: 0, security: 10, people: -15 }
+    }
+  },
+  {
+    id: 21,
+    role: "Министр спорта",
+    image: "assets/images/placeholder.svg",
+    text: "Наши футболисты опять проиграли команде из деревни. Запретим футбол и объявим национальным спортом перетягивание бюджета?",
+    left: {
+      label: "НАНЯТЬ ТРЕНЕРА",
+      effects: { rating: 0, treasury: -15, security: 0, people: 10 }
+    },
+    right: {
+      label: "ОТМЕНИТЬ ФУТБОЛ",
+      effects: { rating: -10, treasury: 15, security: 0, people: -10 }
+    }
+  },
+  {
+    id: 22,
+    role: "Министр экологии",
+    image: "assets/images/placeholder.svg",
+    text: "Река в промышленном городе стала кислотно-зелёной. Скажем туристам, что это тархун бьёт из-под земли?",
+    left: {
+      label: "ШТРАФОВАТЬ ЗАВОД",
+      effects: { rating: -5, treasury: -10, security: 0, people: 20 }
+    },
+    right: {
+      label: "ПРОДАВАТЬ В БУТЫЛКАХ",
+      effects: { rating: 0, treasury: 20, security: -5, people: -25 }
+    }
+  },
+  {
+    id: 23,
+    role: "Министр труда",
+    image: "assets/images/placeholder.svg",
+    text: "Молодёжь не хочет работать на заводе за копейки. Повысим зарплаты или введём налог на безделье и сидение в TikTok?",
+    left: {
+      label: "ПОДНЯТЬ ЗАРПЛАТЫ",
+      effects: { rating: 0, treasury: -25, security: 0, people: 20 }
+    },
+    right: {
+      label: "НАЛОГ НА БЕЗДЕЛЬЕ",
+      effects: { rating: -10, treasury: 20, security: 10, people: -25 }
+    }
+  },
+  {
+    id: 24,
+    role: "Советник по демографии",
+    image: "assets/images/placeholder.svg",
+    text: "Рождаемость падает. Отключим интернет после 22:00, чтобы людям больше нечем было заняться?",
+    left: {
+      label: "ДАТЬ ИПОТЕКУ",
+      effects: { rating: 0, treasury: -30, security: 0, people: 20 }
+    },
+    right: {
+      label: "РУБИМ ИНТЕРНЕТ",
+      effects: { rating: -15, treasury: 0, security: 10, people: -30 }
+    }
+  },
+  {
+    id: 25,
+    role: "Министр обороны",
+    image: "assets/images/placeholder.svg",
+    text: "На параде сломался новейший танк прямо на главной площади. Скажем, что это стелс-режим — он просто прикинулся памятником?",
+    left: {
+      label: "УТАЩИТЬ ТРАКТОРОМ",
+      effects: { rating: -10, treasury: 0, security: -5, people: 0 }
+    },
+    right: {
+      label: "ЭТО СТЕЛС-ТАНК",
+      effects: { rating: 5, treasury: -5, security: 10, people: -10 }
+    }
   }
 ];
