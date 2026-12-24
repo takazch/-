@@ -478,8 +478,7 @@
     el.card.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg)`;
 
     const horiz = Math.abs(dx) >= Math.abs(dy);
-    const dist = horiz ? Math.abs(dx) : Math.abs(dy);
-    const ratio = dist > 65 ? clamp((dist - 65) / 35, 0, 1) : 0;
+    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 95, 0, 1);
 
     el.badgeLeft.style.opacity = horiz && dx < 0 ? String(ratio) : "0";
     el.badgeRight.style.opacity = horiz && dx > 0 ? String(ratio) : "0";
