@@ -6,20 +6,11 @@
   let customCards = loadCustomCards();
   let cards = [...baseCards, ...customCards];
 
-  const stats = { rating: 50, treasury: 50, security: 50, people: 50 };
+  const stats = { rating: 50, treasury: 50, security: 50, people: 50, loot: 0 };
 
   const DEPUTY_FILES = [
-    "q1.jpg",
-    "q2.jpg",
-    "q3.jpg",
-    "q4.jpg",
-    "q5.jpg",
-    "q6.jpg",
-    "q7.jpg",
-    "q8.jpg",
-    "q9.jpg",
-    "q10.jpg",
-    "q11.jpg"
+    "q1.jpg", "q2.jpg", "q3.jpg", "q4.jpg", "q5.jpg", "q6.jpg",
+    "q7.jpg", "q8.jpg", "q9.jpg", "q10.jpg", "q11.jpg"
   ];
 
   const STAT_LABELS = {
@@ -58,6 +49,10 @@
     btnRight: document.getElementById("btn-right")
   };
 
+  let lootBarEl = null;
+  let lootValueEl = null;
+  let btnLootEl = null;
+
   function loadCustomCards() {
     try {
       const raw = localStorage.getItem(CUSTOM_CARDS_KEY);
@@ -92,9 +87,7 @@
 
   function drawNextCard() {
     if (!cards.length) return null;
-    if (!deckQueue.length) {
-      refillDeckQueue();
-    }
+    if (!deckQueue.length) refillDeckQueue();
     const nextCard = deckQueue.shift();
     lastCardId = nextCard ? nextCard.id : null;
     return nextCard;
@@ -130,22 +123,56 @@
       const bar = el[key];
       const label = STAT_LABELS[key];
       if (!bar) continue;
-
       const wrap = bar.closest(".stat, .stat-item, .meter, .hud-item") || bar.parentElement;
       if (!wrap) continue;
-
       const titleEl = wrap.querySelector(".stat-label, .stat-name, .label, .title, span, p, small");
       if (titleEl && !titleEl.contains(bar)) {
         titleEl.textContent = label;
         continue;
       }
-
       for (const node of wrap.childNodes) {
         if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
           node.textContent = label;
           break;
         }
       }
+    }
+  }
+
+  function ensureLootHud() {
+    if (lootBarEl) return;
+    const container = document.createElement("div");
+    container.id = "nf-loot-box";
+    container.style.cssText = [
+      "position:fixed", "left:12px", "right:12px", "bottom:76px", "z-index:500",
+      "background:rgba(15,23,42,0.94)", "border:1px solid #334155", "border-radius:12px",
+      "padding:8px 12px", "color:#f8fafc", "font-family:system-ui,-apple-system,sans-serif"
+    ].join(";");
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+        <strong>Распил бюджета (цель: 100%)</strong>
+        <span id="nf-loot-val">0%</span>
+      </div>
+      <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;">
+        <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
+      </div>
+    `;
+    document.body.appendChild(container);
+    lootBarEl = document.getElementById("nf-loot-bar");
+    lootValueEl = document.getElementById("nf-loot-val");
+
+    if (el.btnRight && el.btnRight.parentElement) {
+      btnLootEl = document.createElement("button");
+      btnLootEl.id = "nf-btn-loot";
+      btnLootEl.type = "button";
+      btnLootEl.textContent = "Попилить";
+      btnLootEl.style.cssText = [
+        "margin-left:8px", "padding:10px 14px", "border-radius:12px",
+        "border:1px solid #eab308", "background:#422006", "color:#fef08a",
+        "font-weight:700", "cursor:pointer"
+      ].join(";");
+      btnLootEl.onclick = () => choose("loot");
+      el.btnRight.parentElement.appendChild(btnLootEl);
     }
   }
 
@@ -160,11 +187,7 @@
   function setRandomDeputyImage() {
     if (!el.image) return;
     const file = pickDeputyFile();
-    const candidates = [
-      `deputies/${file}`,
-      `./deputies/${file}`,
-      `../deputies/${file}`
-    ];
+    const candidates = [`deputies/${file}`, `./deputies/${file}`, `../deputies/${file}`];
     let attempt = 0;
 
     el.image.onerror = () => {
@@ -182,24 +205,24 @@
   }
 
   function renderStats() {
+    for (const key of ["rating", "treasury", "security", "people", "loot"]) {
+      stats[key] = clamp(stats[key], 0, 100);
+    }
     for (const key of ["rating", "treasury", "security", "people"]) {
-      const val = clamp(stats[key], 0, 100);
-      stats[key] = val;
+      const val = stats[key];
       const bar = el[key];
       if (!bar) continue;
       bar.style.width = `${val}%`;
-      if (val <= 20 || val >= 85) {
-        bar.style.background = "#ef4444";
-      } else if (val <= 35) {
-        bar.style.background = "#f59e0b";
-      } else {
-        bar.style.background = "#22c55e";
-      }
+      if (val <= 20 || val >= 85) bar.style.background = "#ef4444";
+      else if (val <= 35) bar.style.background = "#f59e0b";
+      else bar.style.background = "#22c55e";
+    }
+    if (lootBarEl && lootValueEl) {
+      lootBarEl.style.width = `${stats.loot}%`;
+      lootValueEl.textContent = `${stats.loot}%`;
     }
     applyStatLabels();
-    if (el.day) {
-      el.day.textContent = endlessMode ? `День ${day} • ∞` : `День ${day}`;
-    }
+    if (el.day) el.day.textContent = endlessMode ? `День ${day} • ∞` : `День ${day}`;
   }
 
   function renderCard() {
@@ -208,10 +231,7 @@
       el.text.textContent = "Карточки не найдены.";
       return;
     }
-
-    if (!currentCard) {
-      currentCard = drawNextCard();
-    }
+    if (!currentCard) currentCard = drawNextCard();
 
     const card = currentCard;
     setRandomDeputyImage();
@@ -221,6 +241,7 @@
     el.badgeRight.textContent = card.right.label;
     el.btnLeft.textContent = `← ${card.left.label}`;
     el.btnRight.textContent = `${card.right.label} →`;
+    if (btnLootEl) btnLootEl.style.display = "";
 
     el.card.style.transform = "";
     el.card.style.opacity = "1";
@@ -230,17 +251,18 @@
 
   function checkEndgame() {
     if (endlessMode) return null;
-
+    if (stats.loot >= 100) {
+      return { win: true, text: "Ты вывел 100% бюджета в офшоры и ушёл на пенсию непойманным." };
+    }
     const reasons = {
       rating: ["Импичмент за нулевой рейтинг.", "Культ личности вышел из-под контроля."],
       treasury: ["Казна пуста — даже на печать не хватило.", "Инфляция съела всё, включая шкалу."],
       security: ["Охрана ушла в отпуск в полном составе.", "Силовики устроили перестановку кабинетов."],
       people: ["Народ устроил флешмоб на главной площади.", "Граждане устали кивать и выключили свет."]
     };
-
     for (const key of Object.keys(reasons)) {
-      if (stats[key] <= 0) return reasons[key][0];
-      if (stats[key] >= 100) return reasons[key][1];
+      if (stats[key] <= 0) return { win: false, text: reasons[key][0] };
+      if (stats[key] >= 100) return { win: false, text: reasons[key][1] };
     }
     return null;
   }
@@ -251,6 +273,7 @@
     stats.treasury = 50;
     stats.security = 50;
     stats.people = 50;
+    stats.loot = 0;
     day = 1;
     gameOver = false;
     syncCardsPool(true);
@@ -266,12 +289,13 @@
     startGame(endlessMode);
   }
 
-  function showGameOver(reason) {
+  function showGameOver(endState) {
     gameOver = true;
-    el.role.textContent = `Конец срока • День ${day}`;
-    el.text.textContent = `${reason} Нажми «Ещё раз», чтобы начать заново.`;
+    el.role.textContent = endState.win ? `Победа • День ${day}` : `Конец срока • День ${day}`;
+    el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
+    if (btnLootEl) btnLootEl.style.display = "none";
     el.btnLeft.textContent = "Ещё раз";
     el.btnRight.textContent = "В меню";
     el.btnLeft.onclick = restartGame;
@@ -283,19 +307,25 @@
     const card = currentCard || drawNextCard();
     if (!card) return;
 
-    const side = dir === "left" ? card.left : card.right;
-    const fx = side.effects || {};
-
-    for (const key of ["rating", "treasury", "security", "people"]) {
-      stats[key] = clamp(stats[key] + (fx[key] || 0), 0, 100);
+    if (dir === "loot") {
+      stats.treasury = clamp(stats.treasury - 22, 0, 100);
+      stats.loot = clamp(stats.loot + 18, 0, 100);
+      stats.people = clamp(stats.people - 8, 0, 100);
+      stats.rating = clamp(stats.rating - 5, 0, 100);
+    } else {
+      const side = dir === "left" ? card.left : card.right;
+      const fx = side.effects || {};
+      for (const key of ["rating", "treasury", "security", "people", "loot"]) {
+        stats[key] = clamp(stats[key] + (fx[key] || 0), 0, 100);
+      }
     }
 
     day += 1;
     renderStats();
 
-    const endReason = checkEndgame();
-    if (endReason) {
-      showGameOver(endReason);
+    const endState = checkEndgame();
+    if (endState) {
+      showGameOver(endState);
       return;
     }
 
@@ -356,7 +386,6 @@
 
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
-
   el.btnLeft.onclick = () => choose("left");
   el.btnRight.onclick = () => choose("right");
 
@@ -366,147 +395,26 @@
     const style = document.createElement("style");
     style.id = "nf-menu-styles";
     style.textContent = `
-      .nf-overlay {
-        position: fixed;
-        inset: 0;
-        background: #0f172a;
-        color: #f8fafc;
-        z-index: 9999;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        box-sizing: border-box;
-        font-family: system-ui, -apple-system, sans-serif;
-      }
-      .nf-overlay.hidden { display: none; }
-      .nf-menu-title {
-        font-size: 28px;
-        font-weight: 800;
-        margin-bottom: 8px;
-        text-align: center;
-        letter-spacing: 0.5px;
-      }
-      .nf-menu-sub {
-        font-size: 13px;
-        color: #94a3b8;
-        margin-bottom: 28px;
-        text-align: center;
-      }
-      .nf-menu-btns {
-        width: 100%;
-        max-width: 300px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .nf-btn {
-        width: 100%;
-        padding: 14px 18px;
-        border-radius: 14px;
-        border: 1px solid #334155;
-        background: #1e293b;
-        color: #f8fafc;
-        font-size: 16px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .nf-btn-primary {
-        background: #22c55e;
-        border-color: #22c55e;
-        color: #052e16;
-      }
-      .nf-btn-endless {
-        background: #172554;
-        border-color: #3b82f6;
-        color: #dbeafe;
-      }
-      .nf-btn-danger {
-        background: #ef4444;
-        border-color: #ef4444;
-        color: #fff;
-        padding: 6px 10px;
-        font-size: 12px;
-        border-radius: 8px;
-        width: auto;
-      }
-      .nf-settings-panel {
-        width: 100%;
-        max-width: 420px;
-        max-height: 90vh;
-        overflow-y: auto;
-        background: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 18px;
-        padding: 18px;
-        box-sizing: border-box;
-      }
-      .nf-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        margin-bottom: 10px;
-      }
-      .nf-field label {
-        font-size: 12px;
-        color: #cbd5e1;
-      }
-      .nf-input, .nf-textarea {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid #475569;
-        background: #0f172a;
-        color: #f8fafc;
-        font-size: 14px;
-      }
-      .nf-textarea {
-        min-height: 68px;
-        resize: vertical;
-      }
-      .nf-grid-4 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-      .nf-error {
-        color: #f87171;
-        font-size: 13px;
-        margin: 6px 0 10px;
-        min-height: 18px;
-      }
-      .nf-ok {
-        color: #4ade80;
-        font-size: 13px;
-        margin: 6px 0 10px;
-        min-height: 18px;
-      }
-      .nf-custom-item {
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 10px;
-        padding: 10px;
-        margin-top: 8px;
-        font-size: 13px;
-      }
-      .nf-custom-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-        font-weight: 700;
-        color: #facc15;
-      }
-      .nf-section-title {
-        font-size: 13px;
-        font-weight: 700;
-        color: #e2e8f0;
-        margin: 12px 0 6px;
-      }
+      .nf-overlay { position:fixed;inset:0;background:#0f172a;color:#f8fafc;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif; }
+      .nf-overlay.hidden { display:none; }
+      .nf-menu-title { font-size:28px;font-weight:800;margin-bottom:8px;text-align:center; }
+      .nf-menu-sub { font-size:13px;color:#94a3b8;margin-bottom:28px;text-align:center; }
+      .nf-menu-btns { width:100%;max-width:300px;display:flex;flex-direction:column;gap:12px; }
+      .nf-btn { width:100%;padding:14px 18px;border-radius:14px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:16px;font-weight:700;cursor:pointer; }
+      .nf-btn-primary { background:#22c55e;border-color:#22c55e;color:#052e16; }
+      .nf-btn-endless { background:#172554;border-color:#3b82f6;color:#dbeafe; }
+      .nf-btn-danger { background:#ef4444;border-color:#ef4444;color:#fff;padding:6px 10px;font-size:12px;border-radius:8px;width:auto; }
+      .nf-settings-panel { width:100%;max-width:420px;max-height:90vh;overflow-y:auto;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:18px;box-sizing:border-box; }
+      .nf-field { display:flex;flex-direction:column;gap:4px;margin-bottom:10px; }
+      .nf-field label { font-size:12px;color:#cbd5e1; }
+      .nf-input, .nf-textarea { width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:14px; }
+      .nf-textarea { min-height:68px;resize:vertical; }
+      .nf-grid-5 { display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px; }
+      .nf-error { color:#f87171;font-size:13px;margin:6px 0 10px;min-height:18px; }
+      .nf-ok { color:#4ade80;font-size:13px;margin:6px 0 10px;min-height:18px; }
+      .nf-custom-item { background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-top:8px;font-size:13px; }
+      .nf-custom-head { display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-weight:700;color:#facc15; }
+      .nf-section-title { font-size:13px;font-weight:700;color:#e2e8f0;margin:12px 0 6px; }
     `;
     document.head.appendChild(style);
   }
@@ -538,7 +446,6 @@
           <strong style="font-size:18px;">Настройки</strong>
           <button class="nf-btn" id="nf-btn-close-settings" style="width:auto;padding:6px 12px;font-size:13px;">Назад</button>
         </div>
-
         <div id="nf-password-gate">
           <div class="nf-field">
             <label>Введите пароль для добавления вопросов</label>
@@ -547,43 +454,30 @@
           <div class="nf-error" id="nf-password-error"></div>
           <button class="nf-btn nf-btn-primary" id="nf-btn-unlock">Войти</button>
         </div>
-
         <div id="nf-editor-section" style="display:none;">
           <div class="nf-section-title">Новый вопрос</div>
-          <div class="nf-field">
-            <label>Должность / роль</label>
-            <input type="text" class="nf-input" id="nf-role" placeholder="Например: Министр мемов" />
-          </div>
-          <div class="nf-field">
-            <label>Текст вопроса</label>
-            <textarea class="nf-textarea" id="nf-text" placeholder="Что предлагает депутат?"></textarea>
-          </div>
-
+          <div class="nf-field"><label>Должность / роль</label><input type="text" class="nf-input" id="nf-role" /></div>
+          <div class="nf-field"><label>Текст вопроса</label><textarea class="nf-textarea" id="nf-text"></textarea></div>
           <div class="nf-section-title">Левая кнопка (←)</div>
-          <div class="nf-field">
-            <input type="text" class="nf-input" id="nf-left-label" placeholder="Подпись (например: НЕТ)" />
-          </div>
-          <div class="nf-grid-4">
+          <div class="nf-field"><input type="text" class="nf-input" id="nf-left-label" placeholder="Подпись" /></div>
+          <div class="nf-grid-5">
             <div class="nf-field"><label>Рейтинг</label><input type="number" class="nf-input" id="nf-l-rating" value="0" /></div>
             <div class="nf-field"><label>Казна</label><input type="number" class="nf-input" id="nf-l-treasury" value="0" /></div>
             <div class="nf-field"><label>Безопасность</label><input type="number" class="nf-input" id="nf-l-security" value="0" /></div>
             <div class="nf-field"><label>Народ</label><input type="number" class="nf-input" id="nf-l-people" value="0" /></div>
+            <div class="nf-field"><label>Распил</label><input type="number" class="nf-input" id="nf-l-loot" value="0" /></div>
           </div>
-
           <div class="nf-section-title">Правая кнопка (→)</div>
-          <div class="nf-field">
-            <input type="text" class="nf-input" id="nf-right-label" placeholder="Подпись (например: ДА)" />
-          </div>
-          <div class="nf-grid-4">
+          <div class="nf-field"><input type="text" class="nf-input" id="nf-right-label" placeholder="Подпись" /></div>
+          <div class="nf-grid-5">
             <div class="nf-field"><label>Рейтинг</label><input type="number" class="nf-input" id="nf-r-rating" value="0" /></div>
             <div class="nf-field"><label>Казна</label><input type="number" class="nf-input" id="nf-r-treasury" value="0" /></div>
             <div class="nf-field"><label>Безопасность</label><input type="number" class="nf-input" id="nf-r-security" value="0" /></div>
             <div class="nf-field"><label>Народ</label><input type="number" class="nf-input" id="nf-r-people" value="0" /></div>
+            <div class="nf-field"><label>Распил</label><input type="number" class="nf-input" id="nf-r-loot" value="0" /></div>
           </div>
-
           <div class="nf-ok" id="nf-editor-msg"></div>
           <button class="nf-btn nf-btn-primary" id="nf-btn-add-card">Добавить вопрос</button>
-
           <div class="nf-section-title" style="margin-top:16px;">Добавленные вопросы (<span id="nf-custom-count">${customCards.length}</span>)</div>
           <div id="nf-custom-list"></div>
         </div>
@@ -591,40 +485,19 @@
     `;
     document.body.appendChild(settingsOverlay);
 
-    document.getElementById("nf-btn-play").onclick = () => {
-      menuOverlay.classList.add("hidden");
-      startGame(false);
-    };
-
-    document.getElementById("nf-btn-endless").onclick = () => {
-      menuOverlay.classList.add("hidden");
-      startGame(true);
-    };
-
-    document.getElementById("nf-btn-settings").onclick = () => {
-      menuOverlay.classList.add("hidden");
-      settingsOverlay.classList.remove("hidden");
-      renderSettingsView();
-    };
-
-    document.getElementById("nf-btn-close-settings").onclick = () => {
-      settingsOverlay.classList.add("hidden");
-      openMainMenu();
-    };
-
+    document.getElementById("nf-btn-play").onclick = () => { menuOverlay.classList.add("hidden"); startGame(false); };
+    document.getElementById("nf-btn-endless").onclick = () => { menuOverlay.classList.add("hidden"); startGame(true); };
+    document.getElementById("nf-btn-settings").onclick = () => { menuOverlay.classList.add("hidden"); settingsOverlay.classList.remove("hidden"); renderSettingsView(); };
+    document.getElementById("nf-btn-close-settings").onclick = () => { settingsOverlay.classList.add("hidden"); openMainMenu(); };
     document.getElementById("nf-btn-unlock").onclick = () => {
       const input = document.getElementById("nf-password-input");
       const err = document.getElementById("nf-password-error");
       if (input.value.trim() === SETTINGS_PASSWORD) {
-        settingsUnlocked = true;
-        err.textContent = "";
-        input.value = "";
-        renderSettingsView();
+        settingsUnlocked = true; err.textContent = ""; input.value = ""; renderSettingsView();
       } else {
         err.textContent = "Неверный пароль";
       }
     };
-
     document.getElementById("nf-btn-add-card").onclick = addCustomCardFromForm;
   }
 
@@ -648,25 +521,18 @@
     const leftLabel = document.getElementById("nf-left-label").value.trim() || "НЕТ";
     const rightLabel = document.getElementById("nf-right-label").value.trim() || "ДА";
     const msg = document.getElementById("nf-editor-msg");
+    if (!text) { msg.style.color = "#f87171"; msg.textContent = "Напиши текст вопроса"; return; }
 
-    if (!text) {
-      msg.style.color = "#f87171";
-      msg.textContent = "Напиши текст вопроса";
-      return;
-    }
-
-    const newCard = {
-      id: Date.now(),
-      role,
-      image: "assets/images/placeholder.svg",
-      text,
+    customCards.push({
+      id: Date.now(), role, image: "assets/images/placeholder.svg", text,
       left: {
         label: leftLabel,
         effects: {
           rating: Number(document.getElementById("nf-l-rating").value) || 0,
           treasury: Number(document.getElementById("nf-l-treasury").value) || 0,
           security: Number(document.getElementById("nf-l-security").value) || 0,
-          people: Number(document.getElementById("nf-l-people").value) || 0
+          people: Number(document.getElementById("nf-l-people").value) || 0,
+          loot: Number(document.getElementById("nf-l-loot").value) || 0
         }
       },
       right: {
@@ -675,27 +541,17 @@
           rating: Number(document.getElementById("nf-r-rating").value) || 0,
           treasury: Number(document.getElementById("nf-r-treasury").value) || 0,
           security: Number(document.getElementById("nf-r-security").value) || 0,
-          people: Number(document.getElementById("nf-r-people").value) || 0
+          people: Number(document.getElementById("nf-r-people").value) || 0,
+          loot: Number(document.getElementById("nf-r-loot").value) || 0
         }
       }
-    };
-
-    customCards.push(newCard);
+    });
     saveCustomCards();
-
-    document.getElementById("nf-role").value = "";
-    document.getElementById("nf-text").value = "";
-    document.getElementById("nf-left-label").value = "";
-    document.getElementById("nf-right-label").value = "";
-    for (const id of [
-      "nf-l-rating", "nf-l-treasury", "nf-l-security", "nf-l-people",
-      "nf-r-rating", "nf-r-treasury", "nf-r-security", "nf-r-people"
-    ]) {
+    for (const id of ["nf-role","nf-text","nf-left-label","nf-right-label"]) document.getElementById(id).value = "";
+    for (const id of ["nf-l-rating","nf-l-treasury","nf-l-security","nf-l-people","nf-l-loot","nf-r-rating","nf-r-treasury","nf-r-security","nf-r-people","nf-r-loot"]) {
       document.getElementById(id).value = "0";
     }
-
-    msg.style.color = "#4ade80";
-    msg.textContent = "Вопрос добавлен в колоду!";
+    msg.style.color = "#4ade80"; msg.textContent = "Вопрос добавлен в колоду!";
     renderCustomList();
   }
 
@@ -704,16 +560,13 @@
     const countEl = document.getElementById("nf-custom-count");
     countEl.textContent = String(customCards.length);
     listEl.innerHTML = "";
-
     if (!customCards.length) {
       listEl.innerHTML = `<div style="color:#94a3b8;font-size:13px;">Пока нет кастомных вопросов.</div>`;
       return;
     }
-
     customCards.forEach((c, idx) => {
       const item = document.createElement("div");
       item.className = "nf-custom-item";
-
       const head = document.createElement("div");
       head.className = "nf-custom-head";
       const roleSpan = document.createElement("span");
@@ -721,23 +574,16 @@
       const delBtn = document.createElement("button");
       delBtn.className = "nf-btn nf-btn-danger";
       delBtn.textContent = "Удалить";
-      delBtn.onclick = () => {
-        customCards.splice(idx, 1);
-        saveCustomCards();
-        renderCustomList();
-      };
-      head.appendChild(roleSpan);
-      head.appendChild(delBtn);
-
+      delBtn.onclick = () => { customCards.splice(idx, 1); saveCustomCards(); renderCustomList(); };
+      head.appendChild(roleSpan); head.appendChild(delBtn);
       const body = document.createElement("div");
       body.textContent = c.text;
-
-      item.appendChild(head);
-      item.appendChild(body);
+      item.appendChild(head); item.appendChild(body);
       listEl.appendChild(item);
     });
   }
 
+  ensureLootHud();
   syncCardsPool(true);
   renderStats();
   renderCard();
