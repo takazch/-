@@ -26,7 +26,9 @@
   };
 
   let day = 1;
-  let index = 0;
+  let currentCard = null;
+  let lastCardId = null;
+  let deckQueue = [];
   let gameOver = false;
   let lastDeputyFile = "";
   let settingsUnlocked = false;
@@ -61,13 +63,57 @@
     }
   }
 
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function refillDeckQueue() {
+    if (!cards.length) {
+      deckQueue = [];
+      return;
+    }
+    let nextQueue = shuffleArray(cards);
+    if (nextQueue.length > 1 && lastCardId !== null && nextQueue[0].id === lastCardId) {
+      const swapIdx = 1 + Math.floor(Math.random() * (nextQueue.length - 1));
+      [nextQueue[0], nextQueue[swapIdx]] = [nextQueue[swapIdx], nextQueue[0]];
+    }
+    deckQueue = nextQueue;
+  }
+
+  function drawNextCard() {
+    if (!cards.length) return null;
+    if (!deckQueue.length) {
+      refillDeckQueue();
+    }
+    const nextCard = deckQueue.shift();
+    lastCardId = nextCard ? nextCard.id : null;
+    return nextCard;
+  }
+
+  function syncCardsPool(resetQueue = false) {
+    cards = [...baseCards, ...customCards];
+    if (resetQueue) {
+      deckQueue = [];
+      lastCardId = null;
+      currentCard = drawNextCard();
+    } else {
+      const validIds = new Set(cards.map((c) => c.id));
+      deckQueue = deckQueue.filter((c) => validIds.has(c.id));
+    }
+  }
+
   function saveCustomCards() {
     try {
       localStorage.setItem(CUSTOM_CARDS_KEY, JSON.stringify(customCards));
     } catch {
       // ignore storage errors
     }
-    cards = [...baseCards, ...customCards];
+    syncCardsPool(false);
   }
 
   function clamp(val, min, max) {
@@ -155,7 +201,11 @@
       return;
     }
 
-    const card = cards[index % cards.length];
+    if (!currentCard) {
+      currentCard = drawNextCard();
+    }
+
+    const card = currentCard;
     setRandomDeputyImage();
     el.role.textContent = card.role;
     el.text.textContent = card.text;
@@ -191,8 +241,8 @@
     stats.security = 50;
     stats.people = 50;
     day = 1;
-    index = 0;
     gameOver = false;
+    syncCardsPool(true);
     el.btnLeft.style.display = "";
     el.btnRight.style.display = "";
     el.btnLeft.onclick = () => choose("left");
@@ -215,7 +265,9 @@
 
   function choose(dir) {
     if (gameOver || !cards.length) return;
-    const card = cards[index % cards.length];
+    const card = currentCard || drawNextCard();
+    if (!card) return;
+
     const side = dir === "left" ? card.left : card.right;
     const fx = side.effects || {};
 
@@ -224,7 +276,6 @@
     }
 
     day += 1;
-    index += 1;
     renderStats();
 
     const endReason = checkEndgame();
@@ -233,6 +284,7 @@
       return;
     }
 
+    currentCard = drawNextCard();
     el.btnLeft.onclick = () => choose("left");
     el.btnRight.onclick = () => choose("right");
     renderCard();
@@ -660,6 +712,7 @@
     });
   }
 
+  syncCardsPool(true);
   renderStats();
   renderCard();
   buildMenus();
