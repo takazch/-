@@ -15,7 +15,11 @@
     "q4.jpg",
     "q5.jpg",
     "q6.jpg",
-    "q7.jpg"
+    "q7.jpg",
+    "q8.jpg",
+    "q9.jpg",
+    "q10.jpg",
+    "q11.jpg"
   ];
 
   const STAT_LABELS = {
