@@ -3,6 +3,7 @@ window.CARDS = [
     id: 1,
     role: "Министр финансов",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Предлагаем переименовать дефицит бюджета в «отрицательный рост». Напечатаем брошюры?",
     left: {
       label: "ОТКЛОНИТЬ",
@@ -17,6 +18,7 @@ window.CARDS = [
     id: 2,
     role: "Начальник пресс-службы",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Оппозиция шутит про дороги. Запустим конкурс на самый патриотичный асфальт?",
     left: {
       label: "ИГНОР",
@@ -31,6 +33,7 @@ window.CARDS = [
     id: 3,
     role: "Главный силовик",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Нам нужно больше служебных самокатов — для оперативного контроля набережной.",
     left: {
       label: "ОТКАЗАТЬ",
@@ -45,6 +48,7 @@ window.CARDS = [
     id: 4,
     role: "Мэр столицы",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Поставим памятник голубю из чистого золота. Туристы будут в восторге!",
     left: {
       label: "СНЕСТИ ИДЕЮ",
@@ -59,6 +63,7 @@ window.CARDS = [
     id: 5,
     role: "Советник по инновациям",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Внедрим нейросеть, которая сама отвечает на жалобы граждан: «Спасибо, мы подумаем».",
     left: {
       label: "РУЧНОЙ ТРУД",
@@ -73,6 +78,7 @@ window.CARDS = [
     id: 6,
     role: "Министр здравоохранения",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "В больницах закончились бинты. Предлагаем лечить подорожником и объявлять это «возвратом к истокам».",
     left: {
       label: "КУПИТЬ БИНТЫ",
@@ -87,6 +93,7 @@ window.CARDS = [
     id: 7,
     role: "Главный пропагандист",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Рейтинги падают, люди выключают телек. Может, введём обязательный просмотр новостей с проверкой по камере ноутбука?",
     left: {
       label: "НЕ ТРОГАТЬ",
@@ -101,6 +108,7 @@ window.CARDS = [
     id: 8,
     role: "Начальник спецслужб",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Некий Мистер Н. снова шутит про какую-то «свободу» и снимает видосы про чьи-то дворцы. Закроем YouTube или просто заблокируем ему микрофон?",
     left: {
       label: "НЕ МЕШАТЬ",
@@ -115,6 +123,7 @@ window.CARDS = [
     id: 9,
     role: "Советник по имиджу",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Вы уже давно у руля, пора менять статус. Предлагаем скромный титул «Мистер П. — Повелитель Стабильности».",
     left: {
       label: "БЕЗ ТИТУЛА",
@@ -129,6 +138,7 @@ window.CARDS = [
     id: 10,
     role: "Предыдущий президент",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Мистер П. заскучал на пенсии и хочет вернуться из отставки. Говорит, без него всё развалится. Уберём его по-тихому или дадим портфель?",
     left: {
       label: "ОСТАВИТЬ В ТИШИНЕ",
@@ -143,6 +153,7 @@ window.CARDS = [
     id: 11,
     role: "Министр образования",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Школьники стали слишком умные, задают неудобные вопросы. Добавим в расписание ежедневный урок «Как правильно любить начальство»?",
     left: {
       label: "ОСТАВИТЬ МАТАН",
@@ -157,6 +168,7 @@ window.CARDS = [
     id: 12,
     role: "Министр транспорта",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Асфальт сошёл вместе со снегом. Скажем народу, что это специальные ямы для снижения скорости и заботы о безопасности?",
     left: {
       label: "ЧИНИТЬ ДОРОГИ",
@@ -171,6 +183,7 @@ window.CARDS = [
     id: 13,
     role: "Министр культуры",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Народ почему-то не любит Макана. Говорят, однотипная фигня про пацанов и тачки. Отправим его на телевидение, чтобы крутили 24/7 вместо новостей?",
     left: {
       label: "НЕ СТАВИТЬ",
@@ -185,6 +198,7 @@ window.CARDS = [
     id: 14,
     role: "Глава Роскомнадзора",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Мы уже заблокировали всё, кроме мессенджера «Макс», но люди там тухнут и ноют. Запустить конвейер патриотических мемов от нейросети?",
     left: {
       label: "БЕЗ МЕМОВ",
@@ -199,6 +213,7 @@ window.CARDS = [
     id: 15,
     role: "Министр пропаганды",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Люди жалуются на скучный телек. Добавим бегущую строку «ВСЁ СТАБИЛЬНО» поверх всех передач, даже прогноза погоды?",
     left: {
       label: "НЕ ЛЕПИТЬ",
@@ -213,6 +228,7 @@ window.CARDS = [
     id: 16,
     role: "Глава Роскосмоса",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Ракета опять упала в океан. Объявим, что это была секретная подводная лодка для поиска Атлантиды?",
     left: {
       label: "ПРИЗНАТЬ СБОЙ",
@@ -227,6 +243,7 @@ window.CARDS = [
     id: 17,
     role: "Министр цифрового развития",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Хакеры слили базу данных всех граждан в даркнет. Скажем, что это новая открытая социальная сеть без регистрации?",
     left: {
       label: "ЗАКРЫТЬ ДЫРЫ",
@@ -241,6 +258,7 @@ window.CARDS = [
     id: 18,
     role: "Главный по ЖКХ",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Летом снова отключили горячую воду на месяц. Назовём это «общенациональным марафоном закаливания»?",
     left: {
       label: "ВЕРНУТЬ ВОДУ",
@@ -255,6 +273,7 @@ window.CARDS = [
     id: 19,
     role: "Министр экономики",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Цены на яйца улетели в стратосферу. Запретим продавать их поштучно и введём талоны на омлет?",
     left: {
       label: "ПОДДЕРЖАТЬ ФЕРМЕРОВ",
@@ -269,6 +288,7 @@ window.CARDS = [
     id: 20,
     role: "Глава ЦИК",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "На выборах проголосовало 146% населения. Поздравить страну с высокой явкой или тихо поменять калькулятор?",
     left: {
       label: "ПЕРЕСЧИТАТЬ",
@@ -283,6 +303,7 @@ window.CARDS = [
     id: 21,
     role: "Министр спорта",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Наши футболисты опять проиграли команде из деревни. Запретим футбол и объявим национальным спортом перетягивание бюджета?",
     left: {
       label: "НАНЯТЬ ТРЕНЕРА",
@@ -297,6 +318,7 @@ window.CARDS = [
     id: 22,
     role: "Министр экологии",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Река в промышленном городе стала кислотно-зелёной. Скажем туристам, что это тархун бьёт из-под земли?",
     left: {
       label: "ОШТРАФОВАТЬ ЗАВОД",
@@ -311,6 +333,7 @@ window.CARDS = [
     id: 23,
     role: "Министр труда",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Молодёжь не хочет работать на заводе за копейки. Повысим зарплаты или введём налог на безделье и сидение в TikTok?",
     left: {
       label: "ПОДНЯТЬ ЗАРПЛАТЫ",
@@ -325,6 +348,7 @@ window.CARDS = [
     id: 24,
     role: "Советник по демографии",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Рождаемость падает. Отключим интернет после 22:00, чтобы людям больше нечем было заняться?",
     left: {
       label: "ДАТЬ ИПОТЕКУ",
@@ -339,6 +363,7 @@ window.CARDS = [
     id: 25,
     role: "Министр обороны",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "На параде сломался новейший танк прямо на главной площади. Скажем, что это стелс-режим — он просто прикинулся памятником?",
     left: {
       label: "ОТБУКСИРОВАТЬ",
@@ -353,6 +378,7 @@ window.CARDS = [
     id: 26,
     role: "Министр финансов",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Бюджет трещит по швам. Введём налог на дождь, снег и солнечный свет? Типа за пользование погодой.",
     left: {
       label: "НЕ НАГЛЕТЬ",
@@ -367,6 +393,7 @@ window.CARDS = [
     id: 27,
     role: "Глава МВД",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Камеры на дорогах приносят мало бабла. Настроим их так, чтобы они штрафовали даже за грустное лицо за рулём?",
     left: {
       label: "ОСТАВИТЬ КАК ЕСТЬ",
@@ -381,6 +408,7 @@ window.CARDS = [
     id: 28,
     role: "Министр ЖКХ",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Поднимем тарифы на свет и воду в два раза, а в квитанциях напишем, что это «добровольный донат на развитие страны»?",
     left: {
       label: "ЗАМОРОЗИТЬ ЦЕНЫ",
@@ -395,6 +423,7 @@ window.CARDS = [
     id: 29,
     role: "Министр труда",
     image: "assets/images/placeholder.svg",
+    canLoot: false,
     text: "Люди слишком много отдыхают на майских праздниках. Отменим выходные и заставим всех пахать в пользу государства?",
     left: {
       label: "ПУСТЬ ОТДЫХАЮТ",
@@ -409,6 +438,7 @@ window.CARDS = [
     id: 30,
     role: "Начальник налоговой",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Мы поймали бывшего министра с тремя чемоданами налички. Конфискуем всё в бюджет и покажем по телеку?",
     left: {
       label: "ВЗЯТЬ ОТКАТ",
@@ -423,6 +453,7 @@ window.CARDS = [
     id: 31,
     role: "Министр природных ресурсов",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Зарубежные инвесторы хотят купить у нас кусок пустой тайги, где даже медведи не живут, за огромные деньги. Продаём?",
     left: {
       label: "НЕ ПРОДАЁТСЯ",
@@ -437,6 +468,7 @@ window.CARDS = [
     id: 32,
     role: "Советник по инновациям",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Государственная крипта неожиданно выросла в цене. Сливаем всё прямо сейчас, пока курс не рухнул?",
     left: {
       label: "ДЕРЖАТЬ ДО КОНЦА",
@@ -451,6 +483,7 @@ window.CARDS = [
     id: 33,
     role: "Мэр столицы",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Мы нашли на складе кучу старых, но золотых памятников прошлой эпохи. Переплавим их в слитки и закинем в бюджет?",
     left: {
       label: "В МУЗЕЙ",
@@ -465,6 +498,7 @@ window.CARDS = [
     id: 34,
     role: "Министр культуры",
     image: "assets/images/placeholder.svg",
+    canLoot: true,
     text: "Зарубежный стриминг хочет купить права на наш сериал про будни чиновников. Им смешно, а нам деньги. Продаём?",
     left: {
       label: "СТЫДНО ПРОДАВАТЬ",
