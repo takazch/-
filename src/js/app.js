@@ -34,6 +34,7 @@
   let lastCardId = null;
   let deckQueue = [];
   let gameOver = false;
+  let endlessMode = false;
   let lastDeputyFile = "";
   let settingsUnlocked = false;
 
@@ -81,7 +82,7 @@
       deckQueue = [];
       return;
     }
-    let nextQueue = shuffleArray(cards);
+    const nextQueue = shuffleArray(cards);
     if (nextQueue.length > 1 && lastCardId !== null && nextQueue[0].id === lastCardId) {
       const swapIdx = 1 + Math.floor(Math.random() * (nextQueue.length - 1));
       [nextQueue[0], nextQueue[swapIdx]] = [nextQueue[swapIdx], nextQueue[0]];
@@ -182,7 +183,8 @@
 
   function renderStats() {
     for (const key of ["rating", "treasury", "security", "people"]) {
-      const val = stats[key];
+      const val = clamp(stats[key], 0, 100);
+      stats[key] = val;
       const bar = el[key];
       if (!bar) continue;
       bar.style.width = `${val}%`;
@@ -195,7 +197,9 @@
       }
     }
     applyStatLabels();
-    if (el.day) el.day.textContent = `День ${day}`;
+    if (el.day) {
+      el.day.textContent = endlessMode ? `День ${day} • ∞` : `День ${day}`;
+    }
   }
 
   function renderCard() {
@@ -225,6 +229,8 @@
   }
 
   function checkEndgame() {
+    if (endlessMode) return null;
+
     const reasons = {
       rating: ["Импичмент за нулевой рейтинг.", "Культ личности вышел из-под контроля."],
       treasury: ["Казна пуста — даже на печать не хватило.", "Инфляция съела всё, включая шкалу."],
@@ -239,7 +245,8 @@
     return null;
   }
 
-  function restartGame() {
+  function startGame(isEndless = false) {
+    endlessMode = Boolean(isEndless);
     stats.rating = 50;
     stats.treasury = 50;
     stats.security = 50;
@@ -253,6 +260,10 @@
     el.btnRight.onclick = () => choose("right");
     renderStats();
     renderCard();
+  }
+
+  function restartGame() {
+    startGame(endlessMode);
   }
 
   function showGameOver(reason) {
@@ -406,6 +417,11 @@
         border-color: #22c55e;
         color: #052e16;
       }
+      .nf-btn-endless {
+        background: #172554;
+        border-color: #3b82f6;
+        color: #dbeafe;
+      }
       .nf-btn-danger {
         background: #ef4444;
         border-color: #ef4444;
@@ -508,6 +524,7 @@
       <div class="nf-menu-sub">Карточек в колоде: <span id="nf-cards-count">${cards.length}</span></div>
       <div class="nf-menu-btns">
         <button class="nf-btn nf-btn-primary" id="nf-btn-play">Играть</button>
+        <button class="nf-btn nf-btn-endless" id="nf-btn-endless">Бесконечный режим</button>
         <button class="nf-btn" id="nf-btn-settings">Настройки</button>
       </div>
     `;
@@ -576,7 +593,12 @@
 
     document.getElementById("nf-btn-play").onclick = () => {
       menuOverlay.classList.add("hidden");
-      restartGame();
+      startGame(false);
+    };
+
+    document.getElementById("nf-btn-endless").onclick = () => {
+      menuOverlay.classList.add("hidden");
+      startGame(true);
     };
 
     document.getElementById("nf-btn-settings").onclick = () => {
