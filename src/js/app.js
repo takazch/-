@@ -53,6 +53,7 @@
 
   let lootBarEl = null;
   let lootValueEl = null;
+  let actionsRowEl = null;
   let btnDownEl = null;
   let btnUpEl = null;
   let badgeDownEl = null;
@@ -155,29 +156,67 @@
       s.id = "nf-hud-styles";
       s.textContent = `
         #nf-loot-inline {
+          width: 100%;
+          flex: 0 0 100%;
+          box-sizing: border-box;
           margin: 8px 0 10px;
-          padding: 8px 12px;
-          border-radius: 12px;
+          padding: 9px 12px;
+          border-radius: 14px;
           background: rgba(15,23,42,0.92);
           border: 1px solid #334155;
           color: #f8fafc;
           font-family: system-ui,-apple-system,sans-serif;
         }
-        #nf-actions-row {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
+        #nf-loot-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
           gap: 8px;
+          font-size: 12px;
+          line-height: 1.2;
+          margin-bottom: 6px;
+          white-space: nowrap;
+        }
+        #nf-actions-row {
+          width: 100%;
+          box-sizing: border-box;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
           margin-top: 10px;
         }
+        #btn-left, #btn-right {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          min-height: 46px;
+          line-height: 1.15;
+          padding: 10px 12px;
+          box-sizing: border-box;
+        }
         .nf-act-btn {
-          padding: 11px 10px;
-          border-radius: 12px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          min-height: 46px;
+          padding: 10px 12px;
+          border-radius: 14px;
           border: 1px solid #334155;
           background: #1e293b;
           color: #f8fafc;
           font-weight: 700;
           font-size: 13px;
+          line-height: 1.15;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
           cursor: pointer;
+          box-sizing: border-box;
         }
         .nf-act-down {
           border-color: #eab308;
@@ -202,6 +241,7 @@
           z-index: 20;
           border: 2px solid currentColor;
           background: rgba(15,23,42,0.9);
+          white-space: nowrap;
         }
         #nf-badge-down { bottom: 14px; color: #facc15; }
         #nf-badge-up { top: 14px; color: #fb923c; }
@@ -209,24 +249,19 @@
       document.head.appendChild(s);
     }
 
-    if (!lootBarEl) {
+    if (!lootBarEl && el.card && el.card.parentElement) {
       const box = document.createElement("div");
       box.id = "nf-loot-inline";
       box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
-          <strong>Распил бюджета (цель: 100%)</strong>
+        <div id="nf-loot-head">
+          <strong>Распил (цель 100%)</strong>
           <span id="nf-loot-val">0%</span>
         </div>
         <div style="height:9px;background:#1e293b;border-radius:999px;overflow:hidden;">
           <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
         </div>
       `;
-      const anchor = (el.day && el.day.parentElement) || (el.card && el.card.parentElement) || document.body;
-      if (el.card && el.card.parentElement === anchor) {
-        anchor.insertBefore(box, el.card);
-      } else {
-        anchor.appendChild(box);
-      }
+      el.card.parentElement.insertBefore(box, el.card);
       lootBarEl = document.getElementById("nf-loot-bar");
       lootValueEl = document.getElementById("nf-loot-val");
     }
@@ -247,7 +282,7 @@
       el.card.appendChild(badgeUpEl);
     }
 
-    if (el.btnLeft && el.btnRight && !btnDownEl) {
+    if (el.btnLeft && el.btnRight && !actionsRowEl) {
       const parent = el.btnRight.parentElement;
       const row = document.createElement("div");
       row.id = "nf-actions-row";
@@ -255,18 +290,19 @@
       btnDownEl = document.createElement("button");
       btnDownEl.type = "button";
       btnDownEl.className = "nf-act-btn nf-act-down";
-      btnDownEl.textContent = "↓ Распил (хуже)";
+      btnDownEl.textContent = "↓ Распил";
       btnDownEl.onclick = () => choose("down");
 
       btnUpEl = document.createElement("button");
       btnUpEl.type = "button";
       btnUpEl.className = "nf-act-btn nf-act-up";
-      btnUpEl.textContent = "↑ В карман (скрыть)";
+      btnUpEl.textContent = "↑ В карман";
       btnUpEl.onclick = () => choose("up");
 
       row.appendChild(btnDownEl);
       row.appendChild(btnUpEl);
       parent.insertAdjacentElement("afterend", row);
+      actionsRowEl = row;
     }
   }
 
@@ -335,8 +371,7 @@
     el.badgeRight.textContent = card.right.label;
     el.btnLeft.textContent = `← ${card.left.label}`;
     el.btnRight.textContent = `${card.right.label} →`;
-    if (btnDownEl) btnDownEl.style.display = "";
-    if (btnUpEl) btnUpEl.style.display = "";
+    if (actionsRowEl) actionsRowEl.style.display = "";
 
     el.card.style.transform = "";
     el.card.style.opacity = "1";
@@ -394,8 +429,7 @@
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
     if (badgeUpEl) badgeUpEl.style.opacity = "0";
-    if (btnDownEl) btnDownEl.style.display = "none";
-    if (btnUpEl) btnUpEl.style.display = "none";
+    if (actionsRowEl) actionsRowEl.style.display = "none";
     el.btnLeft.textContent = "Ещё раз";
     el.btnRight.textContent = "В меню";
     el.btnLeft.onclick = restartGame;
@@ -411,14 +445,12 @@
     const rightSpend = Math.max(0, -(rFx.treasury || 0));
 
     if (dir === "down") {
-      // Распил: сделать, но хуже — часть денег в свой карман, сильнее бьёт по казне и народу
       stats.treasury = clamp(stats.treasury + (rFx.treasury || 0) - 10, 0, 100);
       stats.rating = clamp(stats.rating + (rFx.rating || 0) - 8, 0, 100);
       stats.people = clamp(stats.people + (rFx.people || 0) - 8, 0, 100);
       stats.security = clamp(stats.security + (rFx.security || 0), 0, 100);
       stats.loot = clamp(stats.loot + 12 + Math.round(rightSpend * 0.4), 0, 100);
     } else if (dir === "up") {
-      // В карман (официально «не делали»): трата казны уходит в распил, пиар-эффект режется
       const pocketGain = Math.max(18, rightSpend + 10);
       stats.treasury = clamp(stats.treasury - pocketGain, 0, 100);
       stats.loot = clamp(stats.loot + pocketGain, 0, 100);
