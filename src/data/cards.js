@@ -348,5 +348,131 @@ window.CARDS = [
       label: "СТЕЛС-РЕЖИМ",
       effects: { rating: 5, treasury: -5, security: 10, people: -10, loot: 12 }
     }
+  },
+  {
+    id: 26,
+    role: "Министр финансов",
+    image: "assets/images/placeholder.svg",
+    text: "Бюджет трещит по швам. Введём налог на дождь, снег и солнечный свет? Типа за пользование погодой.",
+    left: {
+      label: "НЕ НАГЛЕТЬ",
+      effects: { rating: 5, treasury: 0, security: 0, people: 10, loot: 0 }
+    },
+    right: {
+      label: "ВВОДИМ",
+      effects: { rating: -10, treasury: 25, security: 0, people: -20, loot: 0 }
+    }
+  },
+  {
+    id: 27,
+    role: "Глава МВД",
+    image: "assets/images/placeholder.svg",
+    text: "Камеры на дорогах приносят мало бабла. Настроим их так, чтобы они штрафовали даже за грустное лицо за рулём?",
+    left: {
+      label: "ОСТАВИТЬ КАК ЕСТЬ",
+      effects: { rating: 0, treasury: 0, security: -5, people: 5, loot: 0 }
+    },
+    right: {
+      label: "ШТРАФУЕМ ВСЕХ",
+      effects: { rating: 0, treasury: 20, security: 10, people: -18, loot: 0 }
+    }
+  },
+  {
+    id: 28,
+    role: "Министр ЖКХ",
+    image: "assets/images/placeholder.svg",
+    text: "Поднимем тарифы на свет и воду в два раза, а в квитанциях напишем, что это «добровольный донат на развитие страны»?",
+    left: {
+      label: "ЗАМОРОЗИТЬ ЦЕНЫ",
+      effects: { rating: 0, treasury: -10, security: 0, people: 15, loot: 0 }
+    },
+    right: {
+      label: "ДОИМ НАСЕЛЕНИЕ",
+      effects: { rating: -10, treasury: 30, security: 0, people: -22, loot: 0 }
+    }
+  },
+  {
+    id: 29,
+    role: "Министр труда",
+    image: "assets/images/placeholder.svg",
+    text: "Люди слишком много отдыхают на майских праздниках. Отменим выходные и заставим всех пахать в пользу государства?",
+    left: {
+      label: "ПУСТЬ ОТДЫХАЮТ",
+      effects: { rating: 5, treasury: 0, security: 0, people: 15, loot: 0 }
+    },
+    right: {
+      label: "ОТМЕНИТЬ МАЙСКИЕ",
+      effects: { rating: -5, treasury: 25, security: 0, people: -18, loot: 0 }
+    }
+  },
+  {
+    id: 30,
+    role: "Начальник налоговой",
+    image: "assets/images/placeholder.svg",
+    text: "Мы поймали бывшего министра с тремя чемоданами налички. Конфискуем всё в бюджет и покажем по телеку?",
+    left: {
+      label: "ВЗЯТЬ ОТКАТ",
+      effects: { rating: -10, treasury: 0, security: -10, people: 0, loot: 25 }
+    },
+    right: {
+      label: "В КАЗНУ!",
+      effects: { rating: 0, treasury: 30, security: -10, people: 15, loot: 0 }
+    }
+  },
+  {
+    id: 31,
+    role: "Министр природных ресурсов",
+    image: "assets/images/placeholder.svg",
+    text: "Зарубежные инвесторы хотят купить у нас кусок пустой тайги, где даже медведи не живут, за огромные деньги. Продаём?",
+    left: {
+      label: "НЕ ПРОДАЁТСЯ",
+      effects: { rating: 10, treasury: 0, security: 0, people: 5, loot: 0 }
+    },
+    right: {
+      label: "ЗАБИРАЙТЕ",
+      effects: { rating: -10, treasury: 35, security: 0, people: 0, loot: 0 }
+    }
+  },
+  {
+    id: 32,
+    role: "Советник по инновациям",
+    image: "assets/images/placeholder.svg",
+    text: "Государственная крипта неожиданно выросла в цене. Сливаем всё прямо сейчас, пока курс не рухнул?",
+    left: {
+      label: "ДЕРЖАТЬ ДО КОНЦА",
+      effects: { rating: 5, treasury: 0, security: 0, people: 0, loot: 0 }
+    },
+    right: {
+      label: "ФИКСИРУЕМ ПРИБЫЛЬ",
+      effects: { rating: 0, treasury: 25, security: 0, people: 5, loot: 0 }
+    }
+  },
+  {
+    id: 33,
+    role: "Мэр столицы",
+    image: "assets/images/placeholder.svg",
+    text: "Мы нашли на складе кучу старых, но золотых памятников прошлой эпохи. Переплавим их в слитки и закинем в бюджет?",
+    left: {
+      label: "В МУЗЕЙ",
+      effects: { rating: 10, treasury: -5, security: 0, people: 0, loot: 0 }
+    },
+    right: {
+      label: "В ПЛАВИЛЬНЮ!",
+      effects: { rating: 0, treasury: 15, security: 0, people: 5, loot: 0 }
+    }
+  },
+  {
+    id: 34,
+    role: "Министр культуры",
+    image: "assets/images/placeholder.svg",
+    text: "Зарубежный стриминг хочет купить права на наш сериал про будни чиновников. Им смешно, а нам деньги. Продаём?",
+    left: {
+      label: "СТЫДНО ПРОДАВАТЬ",
+      effects: { rating: 5, treasury: 0, security: 5, people: 0, loot: 0 }
+    },
+    right: {
+      label: "ДЕНЬГИ НЕ ПАХНУТ",
+      effects: { rating: -10, treasury: 20, security: 0, people: 10, loot: 0 }
+    }
   }
 ];
