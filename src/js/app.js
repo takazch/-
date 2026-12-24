@@ -51,6 +51,7 @@
     btnRight: document.getElementById("btn-right")
   };
 
+  let lootBoxEl = null;
   let lootBarEl = null;
   let lootValueEl = null;
   let actionsRowEl = null;
@@ -157,15 +158,15 @@
       s.textContent = `
         #nf-loot-inline {
           width: 100%;
-          flex: 0 0 100%;
           box-sizing: border-box;
-          margin: 8px 0 10px;
-          padding: 9px 12px;
+          margin: 6px 0 10px;
+          padding: 8px 12px;
           border-radius: 14px;
           background: rgba(15,23,42,0.92);
           border: 1px solid #334155;
           color: #f8fafc;
           font-family: system-ui,-apple-system,sans-serif;
+          flex-shrink: 0;
         }
         #nf-loot-head {
           display: flex;
@@ -174,31 +175,36 @@
           gap: 8px;
           font-size: 12px;
           line-height: 1.2;
-          margin-bottom: 6px;
+          margin-bottom: 5px;
           white-space: nowrap;
         }
-        #nf-actions-row {
+        #card {
+          flex: 0 0 auto;
+          max-width: 100%;
+          box-sizing: border-box;
+          will-change: transform, opacity;
+        }
+        #nf-actions-wrap {
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-top: 10px;
+          flex-shrink: 0;
+        }
+        #nf-actions-top, #nf-actions-row {
           width: 100%;
           box-sizing: border-box;
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 10px;
-          margin-top: 10px;
         }
-        #btn-left, #btn-right {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          min-height: 46px;
-          line-height: 1.15;
-          padding: 10px 12px;
-          box-sizing: border-box;
-        }
+        #nf-actions-top #btn-left,
+        #nf-actions-top #btn-right,
         .nf-act-btn {
+          width: 100%;
+          margin: 0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -206,9 +212,6 @@
           min-height: 46px;
           padding: 10px 12px;
           border-radius: 14px;
-          border: 1px solid #334155;
-          background: #1e293b;
-          color: #f8fafc;
           font-weight: 700;
           font-size: 13px;
           line-height: 1.15;
@@ -219,12 +222,12 @@
           box-sizing: border-box;
         }
         .nf-act-down {
-          border-color: #eab308;
+          border: 1px solid #eab308;
           background: #422006;
           color: #fef08a;
         }
         .nf-act-up {
-          border-color: #f97316;
+          border: 1px solid #f97316;
           background: #431407;
           color: #fed7aa;
         }
@@ -249,10 +252,10 @@
       document.head.appendChild(s);
     }
 
-    if (!lootBarEl && el.card && el.card.parentElement) {
-      const box = document.createElement("div");
-      box.id = "nf-loot-inline";
-      box.innerHTML = `
+    if (!lootBoxEl && el.card && el.card.parentElement) {
+      lootBoxEl = document.createElement("div");
+      lootBoxEl.id = "nf-loot-inline";
+      lootBoxEl.innerHTML = `
         <div id="nf-loot-head">
           <strong>Распил (цель 100%)</strong>
           <span id="nf-loot-val">0%</span>
@@ -261,7 +264,7 @@
           <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
         </div>
       `;
-      el.card.parentElement.insertBefore(box, el.card);
+      el.card.parentElement.insertBefore(lootBoxEl, el.card);
       lootBarEl = document.getElementById("nf-loot-bar");
       lootValueEl = document.getElementById("nf-loot-val");
     }
@@ -284,6 +287,14 @@
 
     if (el.btnLeft && el.btnRight && !actionsRowEl) {
       const parent = el.btnRight.parentElement;
+      const wrap = document.createElement("div");
+      wrap.id = "nf-actions-wrap";
+
+      const topGrid = document.createElement("div");
+      topGrid.id = "nf-actions-top";
+      topGrid.appendChild(el.btnLeft);
+      topGrid.appendChild(el.btnRight);
+
       const row = document.createElement("div");
       row.id = "nf-actions-row";
 
@@ -301,7 +312,10 @@
 
       row.appendChild(btnDownEl);
       row.appendChild(btnUpEl);
-      parent.insertAdjacentElement("afterend", row);
+
+      wrap.appendChild(topGrid);
+      wrap.appendChild(row);
+      parent.appendChild(wrap);
       actionsRowEl = row;
     }
   }
@@ -373,8 +387,13 @@
     el.btnRight.textContent = `${card.right.label} →`;
     if (actionsRowEl) actionsRowEl.style.display = "";
 
-    el.card.style.transform = "";
+    el.card.style.transition = "none";
+    el.card.style.transform = "translate(0px, 0px) rotate(0deg) scale(1)";
     el.card.style.opacity = "1";
+    requestAnimationFrame(() => {
+      el.card.style.transition = "";
+    });
+
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
@@ -425,6 +444,8 @@
     gameOver = true;
     el.role.textContent = endState.win ? `Победа • День ${day}` : `Конец срока • День ${day}`;
     el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
+    el.card.style.transform = "";
+    el.card.style.opacity = "1";
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
@@ -449,9 +470,9 @@
       stats.rating = clamp(stats.rating + (rFx.rating || 0) - 8, 0, 100);
       stats.people = clamp(stats.people + (rFx.people || 0) - 8, 0, 100);
       stats.security = clamp(stats.security + (rFx.security || 0), 0, 100);
-      stats.loot = clamp(stats.loot + 12 + Math.round(rightSpend * 0.4), 0, 100);
+      stats.loot = clamp(stats.loot + 14 + Math.round(rightSpend * 0.4), 0, 100);
     } else if (dir === "up") {
-      const pocketGain = Math.max(18, rightSpend + 10);
+      const pocketGain = Math.max(20, rightSpend + 10);
       stats.treasury = clamp(stats.treasury - pocketGain, 0, 100);
       stats.loot = clamp(stats.loot + pocketGain, 0, 100);
       stats.rating = clamp(stats.rating - 6, 0, 100);
@@ -526,11 +547,11 @@
       el.card.style.opacity = "0";
       setTimeout(() => choose("right"), 150);
     } else if (!horiz && currentY > 95) {
-      el.card.style.transform = "translate(0px, 340px) scale(0.95)";
+      el.card.style.transform = "translate(0px, 280px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("down"), 150);
     } else if (!horiz && currentY < -95) {
-      el.card.style.transform = "translate(0px, -340px) scale(0.95)";
+      el.card.style.transform = "translate(0px, -280px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("up"), 150);
     } else {
