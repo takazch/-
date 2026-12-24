@@ -164,54 +164,61 @@
       s.id = "nf-hud-styles";
       s.textContent = `
         html, body {
-          overflow-x: hidden !important;
-          max-width: 100vw !important;
+          overflow-x: hidden;
+          max-width: 100vw;
+        }
+        #nf-stage {
+          width: 100%;
+          max-width: 480px;
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+          box-sizing: border-box;
         }
         #nf-loot-inline {
-          display: block !important;
-          width: 100% !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-          margin: 8px 0 10px !important;
-          padding: 8px 12px !important;
-          border-radius: 14px !important;
-          background: rgba(15,23,42,0.92) !important;
-          border: 1px solid #334155 !important;
-          color: #f8fafc !important;
-          font-family: system-ui,-apple-system,sans-serif !important;
+          width: 100%;
+          box-sizing: border-box;
+          padding: 9px 12px;
+          border-radius: 14px;
+          background: rgba(15,23,42,0.92);
+          border: 1px solid #334155;
+          color: #f8fafc;
+          font-family: system-ui,-apple-system,sans-serif;
         }
         #nf-loot-head {
-          display: flex !important;
-          justify-content: space-between !important;
-          align-items: center !important;
-          gap: 8px !important;
-          font-size: 12px !important;
-          line-height: 1.2 !important;
-          margin-bottom: 5px !important;
-          white-space: nowrap !important;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          font-size: 12px;
+          line-height: 1.2;
+          margin-bottom: 6px;
+          white-space: nowrap;
         }
-        #card {
-          position: relative !important;
-          width: 100% !important;
-          max-width: 100% !important;
-          margin: 0 auto !important;
-          box-sizing: border-box !important;
-          touch-action: none !important;
-          user-select: none !important;
+        #nf-stage > #card {
+          position: relative;
+          width: 100%;
+          max-width: 100%;
+          margin: 0;
+          box-sizing: border-box;
+          touch-action: none;
+          user-select: none;
           will-change: transform, opacity;
         }
         #nf-swipe-hint {
-          margin-top: 10px;
+          width: 100%;
           font-size: 12px;
           color: #94a3b8;
           text-align: center;
           line-height: 1.35;
+          box-sizing: border-box;
         }
         #nf-end-bar {
           display: none;
           width: 100%;
           gap: 10px;
-          margin-top: 12px;
         }
         #nf-end-bar.visible {
           display: grid;
@@ -238,68 +245,77 @@
       document.head.appendChild(s);
     }
 
-    if (!lootBoxEl && el.card && el.card.parentElement) {
-      const parent = el.card.parentElement;
-      const dayRow = el.day ? el.day.closest(".day-row, .meta, .hud-meta, .top-meta") : null;
-      const anchor = (dayRow && dayRow.parentElement === parent) ? dayRow.nextSibling : el.card;
+    if (el.card && el.card.parentElement) {
+      let stage = document.getElementById("nf-stage");
+      if (!stage) {
+        stage = document.createElement("div");
+        stage.id = "nf-stage";
+        el.card.parentElement.insertBefore(stage, el.card);
+      }
 
-      lootBoxEl = document.createElement("div");
-      lootBoxEl.id = "nf-loot-inline";
-      lootBoxEl.innerHTML = `
-        <div id="nf-loot-head">
-          <strong>Распил (цель 100%)</strong>
-          <span id="nf-loot-val">0%</span>
-        </div>
-        <div style="height:9px;background:#1e293b;border-radius:999px;overflow:hidden;">
-          <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
-        </div>
-      `;
-      parent.insertBefore(lootBoxEl, anchor);
-      lootBarEl = document.getElementById("nf-loot-bar");
-      lootValueEl = document.getElementById("nf-loot-val");
-    }
+      if (!lootBoxEl) {
+        lootBoxEl = document.createElement("div");
+        lootBoxEl.id = "nf-loot-inline";
+        lootBoxEl.innerHTML = `
+          <div id="nf-loot-head">
+            <strong>Распил (цель 100%)</strong>
+            <span id="nf-loot-val">0%</span>
+          </div>
+          <div style="height:9px;background:#1e293b;border-radius:999px;overflow:hidden;">
+            <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
+          </div>
+        `;
+        stage.appendChild(lootBoxEl);
+        lootBarEl = document.getElementById("nf-loot-bar");
+        lootValueEl = document.getElementById("nf-loot-val");
+      }
 
-    if (el.card && !badgeDownEl) {
-      badgeDownEl = document.createElement("div");
-      badgeDownEl.id = "nf-badge-down";
-      badgeDownEl.className = "nf-vbadge";
-      badgeDownEl.textContent = "↓ РАСПИЛ";
+      if (el.card.parentElement !== stage) {
+        stage.appendChild(el.card);
+      }
 
-      badgeUpEl = document.createElement("div");
-      badgeUpEl.id = "nf-badge-up";
-      badgeUpEl.className = "nf-vbadge";
-      badgeUpEl.textContent = "↑ В КАРМАН";
+      if (!badgeDownEl) {
+        badgeDownEl = document.createElement("div");
+        badgeDownEl.id = "nf-badge-down";
+        badgeDownEl.className = "nf-vbadge";
+        badgeDownEl.textContent = "↓ РАСПИЛ";
 
-      el.card.appendChild(badgeDownEl);
-      el.card.appendChild(badgeUpEl);
-    }
+        badgeUpEl = document.createElement("div");
+        badgeUpEl.id = "nf-badge-up";
+        badgeUpEl.className = "nf-vbadge";
+        badgeUpEl.textContent = "↑ В КАРМАН";
 
-    if (el.card && !hintEl) {
-      hintEl = document.createElement("div");
-      hintEl.id = "nf-swipe-hint";
-      hintEl.textContent = "← / → решение • ↓ распил • ↑ в карман";
-      el.card.insertAdjacentElement("afterend", hintEl);
-    }
+        el.card.appendChild(badgeDownEl);
+        el.card.appendChild(badgeUpEl);
+      }
 
-    if (hintEl && !endBarEl) {
-      endBarEl = document.createElement("div");
-      endBarEl.id = "nf-end-bar";
+      if (!hintEl) {
+        hintEl = document.createElement("div");
+        hintEl.id = "nf-swipe-hint";
+        hintEl.textContent = "← / → решение • ↓ распил • ↑ в карман";
+        stage.appendChild(hintEl);
+      }
 
-      endBtnPrimary = document.createElement("button");
-      endBtnPrimary.type = "button";
-      endBtnPrimary.className = "nf-btn nf-btn-primary";
-      endBtnPrimary.textContent = "Ещё раз";
-      endBtnPrimary.onclick = restartGame;
+      if (!endBarEl) {
+        endBarEl = document.createElement("div");
+        endBarEl.id = "nf-end-bar";
 
-      endBtnSecondary = document.createElement("button");
-      endBtnSecondary.type = "button";
-      endBtnSecondary.className = "nf-btn";
-      endBtnSecondary.textContent = "В меню";
-      endBtnSecondary.onclick = () => openMainMenu();
+        endBtnPrimary = document.createElement("button");
+        endBtnPrimary.type = "button";
+        endBtnPrimary.className = "nf-btn nf-btn-primary";
+        endBtnPrimary.textContent = "Ещё раз";
+        endBtnPrimary.onclick = restartGame;
 
-      endBarEl.appendChild(endBtnPrimary);
-      endBarEl.appendChild(endBtnSecondary);
-      hintEl.insertAdjacentElement("afterend", endBarEl);
+        endBtnSecondary = document.createElement("button");
+        endBtnSecondary.type = "button";
+        endBtnSecondary.className = "nf-btn";
+        endBtnSecondary.textContent = "В меню";
+        endBtnSecondary.onclick = () => openMainMenu();
+
+        endBarEl.appendChild(endBtnPrimary);
+        endBarEl.appendChild(endBtnSecondary);
+        stage.appendChild(endBarEl);
+      }
     }
   }
 
