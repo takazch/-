@@ -56,9 +56,7 @@
   let lootValueEl = null;
   let badgeDownEl = null;
   let badgeUpEl = null;
-  let endBarEl = null;
-  let endBtnPrimary = null;
-  let endBtnSecondary = null;
+  let actionsRowEl = null;
 
   function loadCustomCards() {
     try {
@@ -125,6 +123,19 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  function cardHasMoney(card) {
+    if (!card) return false;
+    if (typeof card.canLoot === "boolean") return card.canLoot;
+    const lFx = (card.left && card.left.effects) || {};
+    const rFx = (card.right && card.right.effects) || {};
+    return Boolean(
+      (lFx.treasury && lFx.treasury !== 0) ||
+      (rFx.treasury && rFx.treasury !== 0) ||
+      (lFx.loot && lFx.loot !== 0) ||
+      (rFx.loot && rFx.loot !== 0)
+    );
+  }
+
   function applyStatLabels() {
     for (const key of ["rating", "treasury", "security", "people"]) {
       const bar = el[key];
@@ -147,15 +158,9 @@
   }
 
   function ensureLayoutAndControls() {
-    for (const id of ["nf-loot-box", "nf-btn-loot", "nf-actions-row", "nf-actions-wrap", "nf-swipe-hint"]) {
+    for (const id of ["nf-loot-box", "nf-btn-loot", "nf-actions-row", "nf-actions-wrap", "nf-swipe-hint", "nf-end-bar"]) {
       const node = document.getElementById(id);
       if (node) node.remove();
-    }
-
-    if (el.btnLeft) el.btnLeft.style.display = "none";
-    if (el.btnRight) el.btnRight.style.display = "none";
-    if (el.btnRight && el.btnRight.parentElement && el.btnRight.parentElement.children.length === 0) {
-      el.btnRight.parentElement.style.display = "none";
     }
 
     if (!document.getElementById("nf-hud-styles")) {
@@ -206,14 +211,26 @@
           user-select: none;
           will-change: transform, opacity;
         }
-        #nf-end-bar {
-          display: none;
+        #nf-main-actions {
           width: 100%;
-          gap: 10px;
-        }
-        #nf-end-bar.visible {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          box-sizing: border-box;
+        }
+        #nf-main-actions #btn-left,
+        #nf-main-actions #btn-right {
+          width: 100%;
+          margin: 0;
+          min-height: 46px;
+          padding: 10px 12px;
+          border-radius: 14px;
+          font-weight: 700;
+          font-size: 13px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          box-sizing: border-box;
         }
         .nf-vbadge {
           position: absolute;
@@ -280,25 +297,12 @@
         el.card.appendChild(badgeUpEl);
       }
 
-      if (!endBarEl) {
-        endBarEl = document.createElement("div");
-        endBarEl.id = "nf-end-bar";
-
-        endBtnPrimary = document.createElement("button");
-        endBtnPrimary.type = "button";
-        endBtnPrimary.className = "nf-btn nf-btn-primary";
-        endBtnPrimary.textContent = "Ещё раз";
-        endBtnPrimary.onclick = restartGame;
-
-        endBtnSecondary = document.createElement("button");
-        endBtnSecondary.type = "button";
-        endBtnSecondary.className = "nf-btn";
-        endBtnSecondary.textContent = "В меню";
-        endBtnSecondary.onclick = () => openMainMenu();
-
-        endBarEl.appendChild(endBtnPrimary);
-        endBarEl.appendChild(endBtnSecondary);
-        stage.appendChild(endBarEl);
+      if (el.btnLeft && el.btnRight && !actionsRowEl) {
+        actionsRowEl = document.createElement("div");
+        actionsRowEl.id = "nf-main-actions";
+        actionsRowEl.appendChild(el.btnLeft);
+        actionsRowEl.appendChild(el.btnRight);
+        stage.appendChild(actionsRowEl);
       }
     }
   }
@@ -366,8 +370,10 @@
     el.text.textContent = card.text;
     el.badgeLeft.textContent = `← ${card.left.label}`;
     el.badgeRight.textContent = `${card.right.label} →`;
-
-    if (endBarEl) endBarEl.classList.remove("visible");
+    el.btnLeft.textContent = `← ${card.left.label}`;
+    el.btnRight.textContent = `${card.right.label} →`;
+    el.btnLeft.onclick = () => choose("left");
+    el.btnRight.onclick = () => choose("right");
 
     el.card.style.transition = "none";
     el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
@@ -421,14 +427,17 @@
   function showGameOver(endState) {
     gameOver = true;
     el.role.textContent = endState.win ? `Победа • День ${day}` : `Конец срока • День ${day}`;
-    el.text.textContent = endState.text;
+    el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
     el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
     el.card.style.opacity = "1";
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
     if (badgeUpEl) badgeUpEl.style.opacity = "0";
-    if (endBarEl) endBarEl.classList.add("visible");
+    el.btnLeft.textContent = "Ещё раз";
+    el.btnRight.textContent = "В меню";
+    el.btnLeft.onclick = restartGame;
+    el.btnRight.onclick = () => openMainMenu();
   }
 
   function choose(dir) {
@@ -436,8 +445,15 @@
     const card = currentCard || drawNextCard();
     if (!card) return;
 
+    const allowLoot = cardHasMoney(card);
     const rFx = (card.right && card.right.effects) || {};
     const rightSpend = Math.max(0, -(rFx.treasury || 0));
+
+    if (dir === "down" || dir === "up") {
+      if (!allowLoot) {
+        dir = "left";
+      }
+    }
 
     if (dir === "down") {
       stats.treasury = clamp(stats.treasury + (rFx.treasury || 0) - 10, 0, 100);
@@ -474,16 +490,18 @@
   }
 
   function updateDrag(dx, dy) {
+    const allowLoot = cardHasMoney(currentCard);
+    const effY = allowLoot ? dy : 0;
     const rot = dx * 0.05;
-    el.card.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg)`;
+    el.card.style.transform = `translate3d(${dx}px, ${effY}px, 0px) rotate(${rot}deg)`;
 
-    const horiz = Math.abs(dx) >= Math.abs(dy);
-    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 95, 0, 1);
+    const horiz = !allowLoot || Math.abs(dx) >= Math.abs(dy);
+    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(effY)) / 95, 0, 1);
 
     el.badgeLeft.style.opacity = horiz && dx < 0 ? String(ratio) : "0";
     el.badgeRight.style.opacity = horiz && dx > 0 ? String(ratio) : "0";
-    if (badgeDownEl) badgeDownEl.style.opacity = !horiz && dy > 0 ? String(ratio) : "0";
-    if (badgeUpEl) badgeUpEl.style.opacity = !horiz && dy < 0 ? String(ratio) : "0";
+    if (badgeDownEl) badgeDownEl.style.opacity = !horiz && allowLoot && effY > 0 ? String(ratio) : "0";
+    if (badgeUpEl) badgeUpEl.style.opacity = !horiz && allowLoot && effY < 0 ? String(ratio) : "0";
   }
 
   el.card.addEventListener("pointerdown", (e) => {
@@ -509,7 +527,9 @@
     dragging = false;
     el.card.classList.remove("dragging");
 
-    const horiz = Math.abs(currentX) >= Math.abs(currentY);
+    const allowLoot = cardHasMoney(currentCard);
+    const horiz = !allowLoot || Math.abs(currentX) >= Math.abs(currentY);
+
     if (horiz && currentX < -85) {
       el.card.style.transform = "translate3d(-420px, 0px, 0px) rotate(-20deg)";
       el.card.style.opacity = "0";
@@ -518,11 +538,11 @@
       el.card.style.transform = "translate3d(420px, 0px, 0px) rotate(20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("right"), 150);
-    } else if (!horiz && currentY > 85) {
+    } else if (!horiz && allowLoot && currentY > 85) {
       el.card.style.transform = "translate3d(0px, 280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("down"), 150);
-    } else if (!horiz && currentY < -85) {
+    } else if (!horiz && allowLoot && currentY < -85) {
       el.card.style.transform = "translate3d(0px, -280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("up"), 150);
@@ -539,6 +559,8 @@
 
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
+  el.btnLeft.onclick = () => choose("left");
+  el.btnRight.onclick = () => choose("right");
 
   // --- Главное меню и настройки ---
   function injectMenuStyles() {
