@@ -30,7 +30,9 @@
   let settingsUnlocked = false;
 
   let startX = 0;
+  let startY = 0;
   let currentX = 0;
+  let currentY = 0;
   let dragging = false;
 
   const el = {
@@ -51,7 +53,10 @@
 
   let lootBarEl = null;
   let lootValueEl = null;
-  let btnLootEl = null;
+  let btnDownEl = null;
+  let btnUpEl = null;
+  let badgeDownEl = null;
+  let badgeUpEl = null;
 
   function loadCustomCards() {
     try {
@@ -139,40 +144,129 @@
     }
   }
 
-  function ensureLootHud() {
-    if (lootBarEl) return;
-    const container = document.createElement("div");
-    container.id = "nf-loot-box";
-    container.style.cssText = [
-      "position:fixed", "left:12px", "right:12px", "bottom:76px", "z-index:500",
-      "background:rgba(15,23,42,0.94)", "border:1px solid #334155", "border-radius:12px",
-      "padding:8px 12px", "color:#f8fafc", "font-family:system-ui,-apple-system,sans-serif"
-    ].join(";");
-    container.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
-        <strong>Распил бюджета (цель: 100%)</strong>
-        <span id="nf-loot-val">0%</span>
-      </div>
-      <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;">
-        <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
-      </div>
-    `;
-    document.body.appendChild(container);
-    lootBarEl = document.getElementById("nf-loot-bar");
-    lootValueEl = document.getElementById("nf-loot-val");
+  function ensureLayoutAndControls() {
+    const oldFixed = document.getElementById("nf-loot-box");
+    if (oldFixed) oldFixed.remove();
+    const oldBtnLoot = document.getElementById("nf-btn-loot");
+    if (oldBtnLoot) oldBtnLoot.remove();
 
-    if (el.btnRight && el.btnRight.parentElement) {
-      btnLootEl = document.createElement("button");
-      btnLootEl.id = "nf-btn-loot";
-      btnLootEl.type = "button";
-      btnLootEl.textContent = "Попилить";
-      btnLootEl.style.cssText = [
-        "margin-left:8px", "padding:10px 14px", "border-radius:12px",
-        "border:1px solid #eab308", "background:#422006", "color:#fef08a",
-        "font-weight:700", "cursor:pointer"
-      ].join(";");
-      btnLootEl.onclick = () => choose("loot");
-      el.btnRight.parentElement.appendChild(btnLootEl);
+    if (!document.getElementById("nf-hud-styles")) {
+      const s = document.createElement("style");
+      s.id = "nf-hud-styles";
+      s.textContent = `
+        #nf-loot-inline {
+          margin: 8px 0 10px;
+          padding: 8px 12px;
+          border-radius: 12px;
+          background: rgba(15,23,42,0.92);
+          border: 1px solid #334155;
+          color: #f8fafc;
+          font-family: system-ui,-apple-system,sans-serif;
+        }
+        #nf-actions-row {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 8px;
+          margin-top: 10px;
+        }
+        .nf-act-btn {
+          padding: 11px 10px;
+          border-radius: 12px;
+          border: 1px solid #334155;
+          background: #1e293b;
+          color: #f8fafc;
+          font-weight: 700;
+          font-size: 13px;
+          cursor: pointer;
+        }
+        .nf-act-down {
+          border-color: #eab308;
+          background: #422006;
+          color: #fef08a;
+        }
+        .nf-act-up {
+          border-color: #f97316;
+          background: #431407;
+          color: #fed7aa;
+        }
+        .nf-vbadge {
+          position: absolute;
+          left: 50%;
+          transform: translateX(-50%);
+          padding: 6px 12px;
+          border-radius: 10px;
+          font-weight: 800;
+          font-size: 13px;
+          opacity: 0;
+          pointer-events: none;
+          z-index: 20;
+          border: 2px solid currentColor;
+          background: rgba(15,23,42,0.9);
+        }
+        #nf-badge-down { bottom: 14px; color: #facc15; }
+        #nf-badge-up { top: 14px; color: #fb923c; }
+      `;
+      document.head.appendChild(s);
+    }
+
+    if (!lootBarEl) {
+      const box = document.createElement("div");
+      box.id = "nf-loot-inline";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+          <strong>Распил бюджета (цель: 100%)</strong>
+          <span id="nf-loot-val">0%</span>
+        </div>
+        <div style="height:9px;background:#1e293b;border-radius:999px;overflow:hidden;">
+          <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
+        </div>
+      `;
+      const anchor = (el.day && el.day.parentElement) || (el.card && el.card.parentElement) || document.body;
+      if (el.card && el.card.parentElement === anchor) {
+        anchor.insertBefore(box, el.card);
+      } else {
+        anchor.appendChild(box);
+      }
+      lootBarEl = document.getElementById("nf-loot-bar");
+      lootValueEl = document.getElementById("nf-loot-val");
+    }
+
+    if (el.card && !badgeDownEl) {
+      el.card.style.position = el.card.style.position || "relative";
+      badgeDownEl = document.createElement("div");
+      badgeDownEl.id = "nf-badge-down";
+      badgeDownEl.className = "nf-vbadge";
+      badgeDownEl.textContent = "↓ РАСПИЛ";
+
+      badgeUpEl = document.createElement("div");
+      badgeUpEl.id = "nf-badge-up";
+      badgeUpEl.className = "nf-vbadge";
+      badgeUpEl.textContent = "↑ В КАРМАН";
+
+      el.card.appendChild(badgeDownEl);
+      el.card.appendChild(badgeUpEl);
+    }
+
+    if (el.btnLeft && el.btnRight && !btnDownEl) {
+      const parent = el.btnRight.parentElement;
+      const row = document.createElement("div");
+      row.id = "nf-actions-row";
+
+      btnDownEl = document.createElement("button");
+      btnDownEl.type = "button";
+      btnDownEl.className = "nf-act-btn nf-act-down";
+      btnDownEl.textContent = "↓ Распил (хуже)";
+      btnDownEl.onclick = () => choose("down");
+
+      btnUpEl = document.createElement("button");
+      btnUpEl.type = "button";
+      btnUpEl.className = "nf-act-btn nf-act-up";
+      btnUpEl.textContent = "↑ В карман (скрыть)";
+      btnUpEl.onclick = () => choose("up");
+
+      row.appendChild(btnDownEl);
+      row.appendChild(btnUpEl);
+      parent.insertAdjacentElement("afterend", row);
     }
   }
 
@@ -241,12 +335,15 @@
     el.badgeRight.textContent = card.right.label;
     el.btnLeft.textContent = `← ${card.left.label}`;
     el.btnRight.textContent = `${card.right.label} →`;
-    if (btnLootEl) btnLootEl.style.display = "";
+    if (btnDownEl) btnDownEl.style.display = "";
+    if (btnUpEl) btnUpEl.style.display = "";
 
     el.card.style.transform = "";
     el.card.style.opacity = "1";
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
+    if (badgeDownEl) badgeDownEl.style.opacity = "0";
+    if (badgeUpEl) badgeUpEl.style.opacity = "0";
   }
 
   function checkEndgame() {
@@ -295,7 +392,10 @@
     el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
-    if (btnLootEl) btnLootEl.style.display = "none";
+    if (badgeDownEl) badgeDownEl.style.opacity = "0";
+    if (badgeUpEl) badgeUpEl.style.opacity = "0";
+    if (btnDownEl) btnDownEl.style.display = "none";
+    if (btnUpEl) btnUpEl.style.display = "none";
     el.btnLeft.textContent = "Ещё раз";
     el.btnRight.textContent = "В меню";
     el.btnLeft.onclick = restartGame;
@@ -307,11 +407,24 @@
     const card = currentCard || drawNextCard();
     if (!card) return;
 
-    if (dir === "loot") {
-      stats.treasury = clamp(stats.treasury - 22, 0, 100);
-      stats.loot = clamp(stats.loot + 18, 0, 100);
-      stats.people = clamp(stats.people - 8, 0, 100);
-      stats.rating = clamp(stats.rating - 5, 0, 100);
+    const rFx = (card.right && card.right.effects) || {};
+    const rightSpend = Math.max(0, -(rFx.treasury || 0));
+
+    if (dir === "down") {
+      // Распил: сделать, но хуже — часть денег в свой карман, сильнее бьёт по казне и народу
+      stats.treasury = clamp(stats.treasury + (rFx.treasury || 0) - 10, 0, 100);
+      stats.rating = clamp(stats.rating + (rFx.rating || 0) - 8, 0, 100);
+      stats.people = clamp(stats.people + (rFx.people || 0) - 8, 0, 100);
+      stats.security = clamp(stats.security + (rFx.security || 0), 0, 100);
+      stats.loot = clamp(stats.loot + 12 + Math.round(rightSpend * 0.4), 0, 100);
+    } else if (dir === "up") {
+      // В карман (официально «не делали»): трата казны уходит в распил, пиар-эффект режется
+      const pocketGain = Math.max(18, rightSpend + 10);
+      stats.treasury = clamp(stats.treasury - pocketGain, 0, 100);
+      stats.loot = clamp(stats.loot + pocketGain, 0, 100);
+      stats.rating = clamp(stats.rating - 6, 0, 100);
+      stats.people = clamp(stats.people - 10, 0, 100);
+      stats.security = clamp(stats.security - 4, 0, 100);
     } else {
       const side = dir === "left" ? card.left : card.right;
       const fx = side.effects || {};
@@ -335,24 +448,26 @@
     renderCard();
   }
 
-  function updateDrag(dx) {
-    const rot = dx * 0.06;
-    el.card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
-    const ratio = clamp(Math.abs(dx) / 110, 0, 1);
-    if (dx < 0) {
-      el.badgeLeft.style.opacity = String(ratio);
-      el.badgeRight.style.opacity = "0";
-    } else {
-      el.badgeRight.style.opacity = String(ratio);
-      el.badgeLeft.style.opacity = "0";
-    }
+  function updateDrag(dx, dy) {
+    const rot = dx * 0.05;
+    el.card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+
+    const horiz = Math.abs(dx) >= Math.abs(dy);
+    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 105, 0, 1);
+
+    el.badgeLeft.style.opacity = horiz && dx < 0 ? String(ratio) : "0";
+    el.badgeRight.style.opacity = horiz && dx > 0 ? String(ratio) : "0";
+    if (badgeDownEl) badgeDownEl.style.opacity = !horiz && dy > 0 ? String(ratio) : "0";
+    if (badgeUpEl) badgeUpEl.style.opacity = !horiz && dy < 0 ? String(ratio) : "0";
   }
 
   el.card.addEventListener("pointerdown", (e) => {
     if (gameOver) return;
     dragging = true;
     startX = e.clientX;
+    startY = e.clientY;
     currentX = 0;
+    currentY = 0;
     el.card.classList.add("dragging");
     el.card.setPointerCapture(e.pointerId);
   });
@@ -360,7 +475,8 @@
   el.card.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     currentX = e.clientX - startX;
-    updateDrag(currentX);
+    currentY = e.clientY - startY;
+    updateDrag(currentX, currentY);
   });
 
   function endDrag() {
@@ -368,20 +484,32 @@
     dragging = false;
     el.card.classList.remove("dragging");
 
-    if (currentX < -95) {
-      el.card.style.transform = "translateX(-420px) rotate(-20deg)";
+    const horiz = Math.abs(currentX) >= Math.abs(currentY);
+    if (horiz && currentX < -95) {
+      el.card.style.transform = "translate(-420px, 0px) rotate(-20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("left"), 150);
-    } else if (currentX > 95) {
-      el.card.style.transform = "translateX(420px) rotate(20deg)";
+    } else if (horiz && currentX > 95) {
+      el.card.style.transform = "translate(420px, 0px) rotate(20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("right"), 150);
+    } else if (!horiz && currentY > 95) {
+      el.card.style.transform = "translate(0px, 340px) scale(0.95)";
+      el.card.style.opacity = "0";
+      setTimeout(() => choose("down"), 150);
+    } else if (!horiz && currentY < -95) {
+      el.card.style.transform = "translate(0px, -340px) scale(0.95)";
+      el.card.style.opacity = "0";
+      setTimeout(() => choose("up"), 150);
     } else {
       el.card.style.transform = "";
       el.badgeLeft.style.opacity = "0";
       el.badgeRight.style.opacity = "0";
+      if (badgeDownEl) badgeDownEl.style.opacity = "0";
+      if (badgeUpEl) badgeUpEl.style.opacity = "0";
     }
     currentX = 0;
+    currentY = 0;
   }
 
   el.card.addEventListener("pointerup", endDrag);
@@ -583,7 +711,7 @@
     });
   }
 
-  ensureLootHud();
+  ensureLayoutAndControls();
   syncCardsPool(true);
   renderStats();
   renderCard();
