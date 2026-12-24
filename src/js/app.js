@@ -56,7 +56,6 @@
   let lootValueEl = null;
   let badgeDownEl = null;
   let badgeUpEl = null;
-  let hintEl = null;
   let endBarEl = null;
   let endBtnPrimary = null;
   let endBtnSecondary = null;
@@ -148,7 +147,7 @@
   }
 
   function ensureLayoutAndControls() {
-    for (const id of ["nf-loot-box", "nf-btn-loot", "nf-actions-row", "nf-actions-wrap"]) {
+    for (const id of ["nf-loot-box", "nf-btn-loot", "nf-actions-row", "nf-actions-wrap", "nf-swipe-hint"]) {
       const node = document.getElementById(id);
       if (node) node.remove();
     }
@@ -206,14 +205,6 @@
           touch-action: none;
           user-select: none;
           will-change: transform, opacity;
-        }
-        #nf-swipe-hint {
-          width: 100%;
-          font-size: 12px;
-          color: #94a3b8;
-          text-align: center;
-          line-height: 1.35;
-          box-sizing: border-box;
         }
         #nf-end-bar {
           display: none;
@@ -287,13 +278,6 @@
 
         el.card.appendChild(badgeDownEl);
         el.card.appendChild(badgeUpEl);
-      }
-
-      if (!hintEl) {
-        hintEl = document.createElement("div");
-        hintEl.id = "nf-swipe-hint";
-        hintEl.textContent = "← / → решение • ↓ распил • ↑ в карман";
-        stage.appendChild(hintEl);
       }
 
       if (!endBarEl) {
@@ -384,7 +368,6 @@
     el.badgeRight.textContent = `${card.right.label} →`;
 
     if (endBarEl) endBarEl.classList.remove("visible");
-    if (hintEl) hintEl.textContent = `← ${card.left.label} • ${card.right.label} → • ↓ распил • ↑ в карман`;
 
     el.card.style.transition = "none";
     el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
@@ -445,7 +428,6 @@
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
     if (badgeUpEl) badgeUpEl.style.opacity = "0";
-    if (hintEl) hintEl.textContent = "Срок завершён";
     if (endBarEl) endBarEl.classList.add("visible");
   }
 
@@ -496,7 +478,8 @@
     el.card.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg)`;
 
     const horiz = Math.abs(dx) >= Math.abs(dy);
-    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 95, 0, 1);
+    const dist = horiz ? Math.abs(dx) : Math.abs(dy);
+    const ratio = dist > 65 ? clamp((dist - 65) / 35, 0, 1) : 0;
 
     el.badgeLeft.style.opacity = horiz && dx < 0 ? String(ratio) : "0";
     el.badgeRight.style.opacity = horiz && dx > 0 ? String(ratio) : "0";
