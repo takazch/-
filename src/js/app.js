@@ -54,11 +54,12 @@
   let lootBoxEl = null;
   let lootBarEl = null;
   let lootValueEl = null;
-  let actionsRowEl = null;
-  let btnDownEl = null;
-  let btnUpEl = null;
   let badgeDownEl = null;
   let badgeUpEl = null;
+  let hintEl = null;
+  let endBarEl = null;
+  let endBtnPrimary = null;
+  let endBtnSecondary = null;
 
   function loadCustomCards() {
     try {
@@ -147,10 +148,16 @@
   }
 
   function ensureLayoutAndControls() {
-    const oldFixed = document.getElementById("nf-loot-box");
-    if (oldFixed) oldFixed.remove();
-    const oldBtnLoot = document.getElementById("nf-btn-loot");
-    if (oldBtnLoot) oldBtnLoot.remove();
+    for (const id of ["nf-loot-box", "nf-btn-loot", "nf-actions-row", "nf-actions-wrap"]) {
+      const node = document.getElementById(id);
+      if (node) node.remove();
+    }
+
+    if (el.btnLeft) el.btnLeft.style.display = "none";
+    if (el.btnRight) el.btnRight.style.display = "none";
+    if (el.btnRight && el.btnRight.parentElement && el.btnRight.parentElement.children.length === 0) {
+      el.btnRight.parentElement.style.display = "none";
+    }
 
     if (!document.getElementById("nf-hud-styles")) {
       const s = document.createElement("style");
@@ -162,15 +169,11 @@
         }
         #nf-loot-inline {
           display: block !important;
-          position: static !important;
-          left: auto !important;
-          right: auto !important;
-          transform: none !important;
           width: 100% !important;
           max-width: 100% !important;
           box-sizing: border-box !important;
           margin: 8px 0 10px !important;
-          padding: 9px 12px !important;
+          padding: 8px 12px !important;
           border-radius: 14px !important;
           background: rgba(15,23,42,0.92) !important;
           border: 1px solid #334155 !important;
@@ -184,56 +187,35 @@
           gap: 8px !important;
           font-size: 12px !important;
           line-height: 1.2 !important;
-          margin-bottom: 6px !important;
+          margin-bottom: 5px !important;
           white-space: nowrap !important;
         }
         #card {
           position: relative !important;
           width: 100% !important;
           max-width: 100% !important;
-          margin-left: 0 !important;
-          margin-right: 0 !important;
+          margin: 0 auto !important;
           box-sizing: border-box !important;
+          touch-action: none !important;
+          user-select: none !important;
           will-change: transform, opacity;
         }
-        #nf-actions-row {
-          width: 100% !important;
-          max-width: 100% !important;
-          box-sizing: border-box !important;
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 10px !important;
-          margin-top: 8px !important;
+        #nf-swipe-hint {
+          margin-top: 10px;
+          font-size: 12px;
+          color: #94a3b8;
+          text-align: center;
+          line-height: 1.35;
         }
-        #btn-left, #btn-right, .nf-act-btn {
-          width: 100% !important;
-          max-width: 100% !important;
-          margin: 0 !important;
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          gap: 6px !important;
-          min-height: 46px !important;
-          padding: 10px 12px !important;
-          border-radius: 14px !important;
-          font-weight: 700 !important;
-          font-size: 13px !important;
-          line-height: 1.15 !important;
-          white-space: nowrap !important;
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-          cursor: pointer !important;
-          box-sizing: border-box !important;
+        #nf-end-bar {
+          display: none;
+          width: 100%;
+          gap: 10px;
+          margin-top: 12px;
         }
-        .nf-act-down {
-          border: 1px solid #eab308 !important;
-          background: #422006 !important;
-          color: #fef08a !important;
-        }
-        .nf-act-up {
-          border: 1px solid #f97316 !important;
-          background: #431407 !important;
-          color: #fed7aa !important;
+        #nf-end-bar.visible {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .nf-vbadge {
           position: absolute;
@@ -247,7 +229,7 @@
           pointer-events: none;
           z-index: 20;
           border: 2px solid currentColor;
-          background: rgba(15,23,42,0.9);
+          background: rgba(15,23,42,0.92);
           white-space: nowrap;
         }
         #nf-badge-down { bottom: 14px; color: #facc15; }
@@ -257,6 +239,10 @@
     }
 
     if (!lootBoxEl && el.card && el.card.parentElement) {
+      const parent = el.card.parentElement;
+      const dayRow = el.day ? el.day.closest(".day-row, .meta, .hud-meta, .top-meta") : null;
+      const anchor = (dayRow && dayRow.parentElement === parent) ? dayRow.nextSibling : el.card;
+
       lootBoxEl = document.createElement("div");
       lootBoxEl.id = "nf-loot-inline";
       lootBoxEl.innerHTML = `
@@ -268,7 +254,7 @@
           <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
         </div>
       `;
-      el.card.parentElement.insertBefore(lootBoxEl, el.card);
+      parent.insertBefore(lootBoxEl, anchor);
       lootBarEl = document.getElementById("nf-loot-bar");
       lootValueEl = document.getElementById("nf-loot-val");
     }
@@ -288,33 +274,32 @@
       el.card.appendChild(badgeUpEl);
     }
 
-    if (el.btnLeft && el.btnRight && !actionsRowEl) {
-      const parent = el.btnRight.parentElement;
-      if (parent) {
-        parent.style.display = "grid";
-        parent.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-        parent.style.gap = "10px";
-      }
+    if (el.card && !hintEl) {
+      hintEl = document.createElement("div");
+      hintEl.id = "nf-swipe-hint";
+      hintEl.textContent = "← / → решение • ↓ распил • ↑ в карман";
+      el.card.insertAdjacentElement("afterend", hintEl);
+    }
 
-      const row = document.createElement("div");
-      row.id = "nf-actions-row";
+    if (hintEl && !endBarEl) {
+      endBarEl = document.createElement("div");
+      endBarEl.id = "nf-end-bar";
 
-      btnDownEl = document.createElement("button");
-      btnDownEl.type = "button";
-      btnDownEl.className = "nf-act-btn nf-act-down";
-      btnDownEl.textContent = "↓ Распил";
-      btnDownEl.onclick = () => choose("down");
+      endBtnPrimary = document.createElement("button");
+      endBtnPrimary.type = "button";
+      endBtnPrimary.className = "nf-btn nf-btn-primary";
+      endBtnPrimary.textContent = "Ещё раз";
+      endBtnPrimary.onclick = restartGame;
 
-      btnUpEl = document.createElement("button");
-      btnUpEl.type = "button";
-      btnUpEl.className = "nf-act-btn nf-act-up";
-      btnUpEl.textContent = "↑ В карман";
-      btnUpEl.onclick = () => choose("up");
+      endBtnSecondary = document.createElement("button");
+      endBtnSecondary.type = "button";
+      endBtnSecondary.className = "nf-btn";
+      endBtnSecondary.textContent = "В меню";
+      endBtnSecondary.onclick = () => openMainMenu();
 
-      row.appendChild(btnDownEl);
-      row.appendChild(btnUpEl);
-      if (parent) parent.insertAdjacentElement("afterend", row);
-      actionsRowEl = row;
+      endBarEl.appendChild(endBtnPrimary);
+      endBarEl.appendChild(endBtnSecondary);
+      hintEl.insertAdjacentElement("afterend", endBarEl);
     }
   }
 
@@ -379,11 +364,11 @@
     setRandomDeputyImage();
     el.role.textContent = card.role;
     el.text.textContent = card.text;
-    el.badgeLeft.textContent = card.left.label;
-    el.badgeRight.textContent = card.right.label;
-    el.btnLeft.textContent = `← ${card.left.label}`;
-    el.btnRight.textContent = `${card.right.label} →`;
-    if (actionsRowEl) actionsRowEl.style.display = "";
+    el.badgeLeft.textContent = `← ${card.left.label}`;
+    el.badgeRight.textContent = `${card.right.label} →`;
+
+    if (endBarEl) endBarEl.classList.remove("visible");
+    if (hintEl) hintEl.textContent = `← ${card.left.label} • ${card.right.label} → • ↓ распил • ↑ в карман`;
 
     el.card.style.transition = "none";
     el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
@@ -426,10 +411,6 @@
     day = 1;
     gameOver = false;
     syncCardsPool(true);
-    el.btnLeft.style.display = "";
-    el.btnRight.style.display = "";
-    el.btnLeft.onclick = () => choose("left");
-    el.btnRight.onclick = () => choose("right");
     renderStats();
     renderCard();
   }
@@ -441,18 +422,15 @@
   function showGameOver(endState) {
     gameOver = true;
     el.role.textContent = endState.win ? `Победа • День ${day}` : `Конец срока • День ${day}`;
-    el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
-    el.card.style.transform = "";
+    el.text.textContent = endState.text;
+    el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
     el.card.style.opacity = "1";
     el.badgeLeft.style.opacity = "0";
     el.badgeRight.style.opacity = "0";
     if (badgeDownEl) badgeDownEl.style.opacity = "0";
     if (badgeUpEl) badgeUpEl.style.opacity = "0";
-    if (actionsRowEl) actionsRowEl.style.display = "none";
-    el.btnLeft.textContent = "Ещё раз";
-    el.btnRight.textContent = "В меню";
-    el.btnLeft.onclick = restartGame;
-    el.btnRight.onclick = () => openMainMenu();
+    if (hintEl) hintEl.textContent = "Срок завершён";
+    if (endBarEl) endBarEl.classList.add("visible");
   }
 
   function choose(dir) {
@@ -494,8 +472,6 @@
     }
 
     currentCard = drawNextCard();
-    el.btnLeft.onclick = () => choose("left");
-    el.btnRight.onclick = () => choose("right");
     renderCard();
   }
 
@@ -504,7 +480,7 @@
     el.card.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotate(${rot}deg)`;
 
     const horiz = Math.abs(dx) >= Math.abs(dy);
-    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 105, 0, 1);
+    const ratio = clamp((horiz ? Math.abs(dx) : Math.abs(dy)) / 95, 0, 1);
 
     el.badgeLeft.style.opacity = horiz && dx < 0 ? String(ratio) : "0";
     el.badgeRight.style.opacity = horiz && dx > 0 ? String(ratio) : "0";
@@ -536,19 +512,19 @@
     el.card.classList.remove("dragging");
 
     const horiz = Math.abs(currentX) >= Math.abs(currentY);
-    if (horiz && currentX < -95) {
+    if (horiz && currentX < -85) {
       el.card.style.transform = "translate3d(-420px, 0px, 0px) rotate(-20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("left"), 150);
-    } else if (horiz && currentX > 95) {
+    } else if (horiz && currentX > 85) {
       el.card.style.transform = "translate3d(420px, 0px, 0px) rotate(20deg)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("right"), 150);
-    } else if (!horiz && currentY > 95) {
+    } else if (!horiz && currentY > 85) {
       el.card.style.transform = "translate3d(0px, 280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("down"), 150);
-    } else if (!horiz && currentY < -95) {
+    } else if (!horiz && currentY < -85) {
       el.card.style.transform = "translate3d(0px, -280px, 0px) scale(0.95)";
       el.card.style.opacity = "0";
       setTimeout(() => choose("up"), 150);
@@ -565,8 +541,6 @@
 
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
-  el.btnLeft.onclick = () => choose("left");
-  el.btnRight.onclick = () => choose("right");
 
   // --- Главное меню и настройки ---
   function injectMenuStyles() {
@@ -768,4 +742,3 @@
   renderCard();
   buildMenus();
 })();
-
