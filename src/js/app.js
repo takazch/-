@@ -1,6 +1,8 @@
 (() => {
   const CUSTOM_CARDS_KEY = "nf_custom_cards_v1";
   const SETTINGS_PASSWORD = "1488";
+  const BAILOUT_COST = 30;
+  const STABILIZE_TARGET = 50;
 
   const baseCards = Array.isArray(window.CARDS) ? window.CARDS : [];
   let customCards = loadCustomCards();
@@ -19,6 +21,8 @@
     security: "Безопасность",
     people: "Народ"
   };
+
+  const STAT_KEYS = ["rating", "treasury", "security", "people"];
 
   let day = 1;
   let currentCard = null;
@@ -54,9 +58,11 @@
   let lootBoxEl = null;
   let lootBarEl = null;
   let lootValueEl = null;
+  let bailoutBtnEl = null;
   let badgeDownEl = null;
   let badgeUpEl = null;
   let actionsRowEl = null;
+  let bailoutPickerOverlay = null;
 
   function loadCustomCards() {
     try {
@@ -123,21 +129,12 @@
     return Math.max(min, Math.min(max, val));
   }
 
-  function cardHasMoney(card) {
-    if (!card) return false;
-    if (typeof card.canLoot === "boolean") return card.canLoot;
-    const lFx = (card.left && card.left.effects) || {};
-    const rFx = (card.right && card.right.effects) || {};
-    return Boolean(
-      (lFx.treasury && lFx.treasury !== 0) ||
-      (rFx.treasury && rFx.treasury !== 0) ||
-      (lFx.loot && lFx.loot !== 0) ||
-      (rFx.loot && rFx.loot !== 0)
-    );
+  function cardAllowsLoot(card) {
+    return Boolean(card && card.canLoot === true);
   }
 
   function applyStatLabels() {
-    for (const key of ["rating", "treasury", "security", "people"]) {
+    for (const key of STAT_KEYS) {
       const bar = el[key];
       const label = STAT_LABELS[key];
       if (!bar) continue;
@@ -199,7 +196,37 @@
           font-size: 12px;
           line-height: 1.2;
           margin-bottom: 6px;
+        }
+        #nf-loot-title {
           white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          min-width: 0;
+        }
+        #nf-loot-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        #nf-btn-bailout {
+          padding: 3px 9px;
+          border-radius: 999px;
+          border: 1px solid #eab308;
+          background: rgba(234, 179, 8, 0.16);
+          color: #fde047;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.2;
+          white-space: nowrap;
+          cursor: pointer;
+        }
+        #nf-btn-bailout:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+          border-color: #475569;
+          color: #94a3b8;
+          background: rgba(15, 23, 42, 0.5);
         }
         #nf-stage > #card {
           position: relative;
@@ -249,6 +276,19 @@
         }
         #nf-badge-down { bottom: 14px; color: #facc15; }
         #nf-badge-up { top: 14px; color: #fb923c; }
+        .nf-modal-card {
+          width: 100%;
+          max-width: 360px;
+          background: #1e293b;
+          border: 1px solid #475569;
+          border-radius: 18px;
+          padding: 20px;
+          box-sizing: border-box;
+          text-align: center;
+        }
+        .nf-modal-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #facc15; }
+        .nf-modal-text { font-size: 14px; color: #e2e8f0; line-height: 1.45; margin-bottom: 14px; }
+        .nf-modal-actions { display: flex; flex-direction: column; gap: 8px; }
       `;
       document.head.appendChild(s);
     }
@@ -266,8 +306,13 @@
         lootBoxEl.id = "nf-loot-inline";
         lootBoxEl.innerHTML = `
           <div id="nf-loot-head">
-            <strong>Распил (цель 100%)</strong>
-            <span id="nf-loot-val">0%</span>
+            <strong id="nf-loot-title">Распил (цель 100%)</strong>
+            <div id="nf-loot-right">
+              <button id="nf-btn-bailout" type="button" title="Потратить 30% от максимума кармана и поднять выбранную шкалу до 50%">
+                -${BAILOUT_COST}% → ${STABILIZE_TARGET}%
+              </button>
+              <span id="nf-loot-val">0%</span>
+            </div>
           </div>
           <div style="height:9px;background:#1e293b;border-radius:999px;overflow:hidden;">
             <div id="nf-loot-bar" style="height:100%;width:0%;background:#eab308;transition:width .2s;"></div>
@@ -276,6 +321,8 @@
         stage.appendChild(lootBoxEl);
         lootBarEl = document.getElementById("nf-loot-bar");
         lootValueEl = document.getElementById("nf-loot-val");
+        bailoutBtnEl = document.getElementById("nf-btn-bailout");
+        bailoutBtnEl.onclick = openBailoutPicker;
       }
 
       if (el.card.parentElement !== stage) {
@@ -305,6 +352,50 @@
         stage.appendChild(actionsRowEl);
       }
     }
+
+    if (!bailoutPickerOverlay) {
+      bailoutPickerOverlay = document.createElement("div");
+      bailoutPickerOverlay.className = "nf-overlay hidden";
+      bailoutPickerOverlay.innerHTML = `
+        <div class="nf-modal-card">
+          <div class="nf-modal-title">Выровнять шкалу</div>
+          <div class="nf-modal-text">
+            Спишется ровно ${BAILOUT_COST}% от максимума кармана. Выбери шкалу, которую нужно вернуть на ${STABILIZE_TARGET}%:
+          </div>
+          <div class="nf-modal-actions" id="nf-bailout-choices"></div>
+          <button class="nf-btn" id="nf-btn-bailout-cancel" style="margin-top:10px;padding:10px 14px;font-size:14px;">Отмена</button>
+        </div>
+      `;
+      document.body.appendChild(bailoutPickerOverlay);
+      document.getElementById("nf-btn-bailout-cancel").onclick = () => {
+        bailoutPickerOverlay.classList.add("hidden");
+      };
+    }
+  }
+
+  function openBailoutPicker() {
+    if (gameOver || stats.loot < BAILOUT_COST || !bailoutPickerOverlay) return;
+    const container = document.getElementById("nf-bailout-choices");
+    container.innerHTML = "";
+
+    for (const key of STAT_KEYS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nf-btn";
+      btn.style.padding = "10px 14px";
+      btn.style.fontSize = "14px";
+      btn.textContent = `${STAT_LABELS[key]}: сейчас ${stats[key]}% → ${STABILIZE_TARGET}%`;
+      btn.onclick = () => {
+        if (stats.loot < BAILOUT_COST || gameOver) return;
+        stats.loot = clamp(stats.loot - BAILOUT_COST, 0, 100);
+        stats[key] = STABILIZE_TARGET;
+        bailoutPickerOverlay.classList.add("hidden");
+        renderStats();
+      };
+      container.appendChild(btn);
+    }
+
+    bailoutPickerOverlay.classList.remove("hidden");
   }
 
   function pickDeputyFile() {
@@ -339,7 +430,7 @@
     for (const key of ["rating", "treasury", "security", "people", "loot"]) {
       stats[key] = clamp(stats[key], 0, 100);
     }
-    for (const key of ["rating", "treasury", "security", "people"]) {
+    for (const key of STAT_KEYS) {
       const val = stats[key];
       const bar = el[key];
       if (!bar) continue;
@@ -351,6 +442,9 @@
     if (lootBarEl && lootValueEl) {
       lootBarEl.style.width = `${stats.loot}%`;
       lootValueEl.textContent = `${stats.loot}%`;
+    }
+    if (bailoutBtnEl) {
+      bailoutBtnEl.disabled = gameOver || stats.loot < BAILOUT_COST;
     }
     applyStatLabels();
     if (el.day) el.day.textContent = endlessMode ? `День ${day} • ∞` : `День ${day}`;
@@ -370,6 +464,8 @@
     el.text.textContent = card.text;
     el.badgeLeft.textContent = `← ${card.left.label}`;
     el.badgeRight.textContent = `${card.right.label} →`;
+    if (badgeUpEl) badgeUpEl.textContent = card.up && card.up.label ? `↑ ${card.up.label}` : "↑ В КАРМАН";
+    if (badgeDownEl) badgeDownEl.textContent = card.down && card.down.label ? `↓ ${card.down.label}` : "↓ РАСПИЛ";
     el.btnLeft.textContent = `← ${card.left.label}`;
     el.btnRight.textContent = `${card.right.label} →`;
     el.btnLeft.onclick = () => choose("left");
@@ -388,7 +484,7 @@
     if (badgeUpEl) badgeUpEl.style.opacity = "0";
   }
 
-  function checkEndgame() {
+  function evaluateEndgame() {
     if (endlessMode) return null;
     if (stats.loot >= 100) {
       return { win: true, text: "Ты вывел 100% бюджета в офшоры и ушёл на пенсию непойманным." };
@@ -399,7 +495,7 @@
       security: ["Охрана ушла в отпуск в полном составе.", "Силовики устроили перестановку кабинетов."],
       people: ["Народ устроил флешмоб на главной площади.", "Граждане устали кивать и выключили свет."]
     };
-    for (const key of Object.keys(reasons)) {
+    for (const key of STAT_KEYS) {
       if (stats[key] <= 0) return { win: false, text: reasons[key][0] };
       if (stats[key] >= 100) return { win: false, text: reasons[key][1] };
     }
@@ -415,6 +511,7 @@
     stats.loot = 0;
     day = 1;
     gameOver = false;
+    if (bailoutPickerOverlay) bailoutPickerOverlay.classList.add("hidden");
     syncCardsPool(true);
     renderStats();
     renderCard();
@@ -426,6 +523,7 @@
 
   function showGameOver(endState) {
     gameOver = true;
+    renderStats();
     el.role.textContent = endState.win ? `Победа • День ${day}` : `Конец срока • День ${day}`;
     el.text.textContent = `${endState.text} Нажми «Ещё раз», чтобы начать заново.`;
     el.card.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)";
@@ -440,46 +538,56 @@
     el.btnRight.onclick = () => openMainMenu();
   }
 
+  function applyEffectsObject(fx) {
+    if (!fx) return;
+    for (const key of ["rating", "treasury", "security", "people", "loot"]) {
+      stats[key] = clamp(stats[key] + (fx[key] || 0), 0, 100);
+    }
+  }
+
   function choose(dir) {
     if (gameOver || !cards.length) return;
     const card = currentCard || drawNextCard();
     if (!card) return;
 
-    const allowLoot = cardHasMoney(card);
+    const allowLoot = cardAllowsLoot(card);
     const rFx = (card.right && card.right.effects) || {};
     const rightSpend = Math.max(0, -(rFx.treasury || 0));
 
-    if (dir === "down" || dir === "up") {
-      if (!allowLoot) {
-        dir = "left";
-      }
+    if ((dir === "down" || dir === "up") && !allowLoot) {
+      dir = "left";
     }
 
     if (dir === "down") {
-      stats.treasury = clamp(stats.treasury + (rFx.treasury || 0) - 10, 0, 100);
-      stats.rating = clamp(stats.rating + (rFx.rating || 0) - 8, 0, 100);
-      stats.people = clamp(stats.people + (rFx.people || 0) - 8, 0, 100);
-      stats.security = clamp(stats.security + (rFx.security || 0), 0, 100);
-      stats.loot = clamp(stats.loot + 14 + Math.round(rightSpend * 0.4), 0, 100);
+      if (card.down && card.down.effects) {
+        applyEffectsObject(card.down.effects);
+      } else {
+        stats.treasury = clamp(stats.treasury + (rFx.treasury || 0) - 10, 0, 100);
+        stats.rating = clamp(stats.rating + (rFx.rating || 0) - 8, 0, 100);
+        stats.people = clamp(stats.people + (rFx.people || 0) - 8, 0, 100);
+        stats.security = clamp(stats.security + (rFx.security || 0), 0, 100);
+        stats.loot = clamp(stats.loot + 14 + Math.round(rightSpend * 0.4), 0, 100);
+      }
     } else if (dir === "up") {
-      const pocketGain = Math.max(20, rightSpend + 10);
-      stats.treasury = clamp(stats.treasury - pocketGain, 0, 100);
-      stats.loot = clamp(stats.loot + pocketGain, 0, 100);
-      stats.rating = clamp(stats.rating - 6, 0, 100);
-      stats.people = clamp(stats.people - 10, 0, 100);
-      stats.security = clamp(stats.security - 4, 0, 100);
+      if (card.up && card.up.effects) {
+        applyEffectsObject(card.up.effects);
+      } else {
+        const pocketGain = Math.max(20, rightSpend + 10);
+        stats.treasury = clamp(stats.treasury - pocketGain, 0, 100);
+        stats.loot = clamp(stats.loot + pocketGain, 0, 100);
+        stats.rating = clamp(stats.rating - 6, 0, 100);
+        stats.people = clamp(stats.people - 10, 0, 100);
+        stats.security = clamp(stats.security - 4, 0, 100);
+      }
     } else {
       const side = dir === "left" ? card.left : card.right;
-      const fx = side.effects || {};
-      for (const key of ["rating", "treasury", "security", "people", "loot"]) {
-        stats[key] = clamp(stats[key] + (fx[key] || 0), 0, 100);
-      }
+      applyEffectsObject(side && side.effects);
     }
 
     day += 1;
     renderStats();
 
-    const endState = checkEndgame();
+    const endState = evaluateEndgame();
     if (endState) {
       showGameOver(endState);
       return;
@@ -490,7 +598,7 @@
   }
 
   function updateDrag(dx, dy) {
-    const allowLoot = cardHasMoney(currentCard);
+    const allowLoot = cardAllowsLoot(currentCard);
     const effY = allowLoot ? dy : 0;
     const rot = dx * 0.05;
     el.card.style.transform = `translate3d(${dx}px, ${effY}px, 0px) rotate(${rot}deg)`;
@@ -527,7 +635,7 @@
     dragging = false;
     el.card.classList.remove("dragging");
 
-    const allowLoot = cardHasMoney(currentCard);
+    const allowLoot = cardAllowsLoot(currentCard);
     const horiz = !allowLoot || Math.abs(currentX) >= Math.abs(currentY);
 
     if (horiz && currentX < -85) {
@@ -568,7 +676,7 @@
     const style = document.createElement("style");
     style.id = "nf-menu-styles";
     style.textContent = `
-      .nf-overlay { position:fixed;inset:0;background:#0f172a;color:#f8fafc;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif; }
+      .nf-overlay { position:fixed;inset:0;background:rgba(15,23,42,0.94);color:#f8fafc;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif; }
       .nf-overlay.hidden { display:none; }
       .nf-menu-title { font-size:28px;font-weight:800;margin-bottom:8px;text-align:center; }
       .nf-menu-sub { font-size:13px;color:#94a3b8;margin-bottom:28px;text-align:center; }
@@ -580,6 +688,7 @@
       .nf-settings-panel { width:100%;max-width:420px;max-height:90vh;overflow-y:auto;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:18px;box-sizing:border-box; }
       .nf-field { display:flex;flex-direction:column;gap:4px;margin-bottom:10px; }
       .nf-field label { font-size:12px;color:#cbd5e1; }
+      .nf-check { display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:#e2e8f0; }
       .nf-input, .nf-textarea { width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:14px; }
       .nf-textarea { min-height:68px;resize:vertical; }
       .nf-grid-5 { display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px; }
@@ -631,6 +740,7 @@
           <div class="nf-section-title">Новый вопрос</div>
           <div class="nf-field"><label>Должность / роль</label><input type="text" class="nf-input" id="nf-role" /></div>
           <div class="nf-field"><label>Текст вопроса</label><textarea class="nf-textarea" id="nf-text"></textarea></div>
+          <label class="nf-check"><input type="checkbox" id="nf-can-loot" /> Разрешить распил / в карман (↓ / ↑)</label>
           <div class="nf-section-title">Левая кнопка (←)</div>
           <div class="nf-field"><input type="text" class="nf-input" id="nf-left-label" placeholder="Подпись" /></div>
           <div class="nf-grid-5">
@@ -691,13 +801,14 @@
   function addCustomCardFromForm() {
     const role = document.getElementById("nf-role").value.trim() || "Неизвестный депутат";
     const text = document.getElementById("nf-text").value.trim();
+    const canLoot = Boolean(document.getElementById("nf-can-loot").checked);
     const leftLabel = document.getElementById("nf-left-label").value.trim() || "НЕТ";
     const rightLabel = document.getElementById("nf-right-label").value.trim() || "ДА";
     const msg = document.getElementById("nf-editor-msg");
     if (!text) { msg.style.color = "#f87171"; msg.textContent = "Напиши текст вопроса"; return; }
 
     customCards.push({
-      id: Date.now(), role, image: "assets/images/placeholder.svg", text,
+      id: Date.now(), role, image: "assets/images/placeholder.svg", text, canLoot,
       left: {
         label: leftLabel,
         effects: {
@@ -721,6 +832,7 @@
     });
     saveCustomCards();
     for (const id of ["nf-role","nf-text","nf-left-label","nf-right-label"]) document.getElementById(id).value = "";
+    document.getElementById("nf-can-loot").checked = false;
     for (const id of ["nf-l-rating","nf-l-treasury","nf-l-security","nf-l-people","nf-l-loot","nf-r-rating","nf-r-treasury","nf-r-security","nf-r-people","nf-r-loot"]) {
       document.getElementById(id).value = "0";
     }
@@ -743,7 +855,7 @@
       const head = document.createElement("div");
       head.className = "nf-custom-head";
       const roleSpan = document.createElement("span");
-      roleSpan.textContent = c.role;
+      roleSpan.textContent = `${c.role}${c.canLoot ? " • распил" : ""}`;
       const delBtn = document.createElement("button");
       delBtn.className = "nf-btn nf-btn-danger";
       delBtn.textContent = "Удалить";
